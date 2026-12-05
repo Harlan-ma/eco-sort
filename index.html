@@ -1,0 +1,3701 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>绿投 · 智能垃圾分类助手</title>
+<meta name="description" content="浏览器端智能垃圾分类助手：本地识别、投放指南、纠错学习与分类统计，数据不上传。">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231f8a5a'/%3E%3Cpath d='M16 37C16 23 26 15 48 15c0 22-9 33-23 33-6 0-9-4-9-11Z' fill='%23ffffff'/%3E%3Cpath d='M16 50c6-13 14-20 25-27' fill='none' stroke='%231f8a5a' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+/* 绿投 · 智能垃圾分类助手 —— 视觉主题「森林光合」
+ * 设计语言：森林绿渐变 / 叶片插画 / 有机圆角 / 柔和阴影 / 四分类色卡
+ * 注意：本文件会被 build.py 内联进 index.html，请勿引入外部字体、图片或网络资源。
+ */
+:root {
+  --bg: #f3f8f1;
+  --card: #ffffff;
+  --ink: #17362a;
+  --ink-2: #2b4a3b;
+  --muted: #6d8779;
+  --line: #dcebdd;
+  --brand: #2e9e63;
+  --brand-deep: #1b7b47;
+  --brand-2: #79c25a;
+  --brand-soft: #e8f5e6;
+  --brand-ink: #17643a;
+  --sun: #f3b53f;
+  --sun-soft: #fff8ea;
+  --shadow-sm: 0 2px 8px rgba(24, 62, 40, .05);
+  --shadow-md: 0 10px 30px rgba(24, 62, 40, .07);
+  --shadow-lg: 0 18px 48px rgba(20, 60, 38, .16);
+  --radius: 18px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(1000px 520px at 92% -8%, rgba(126, 196, 120, .18), transparent 62%),
+    radial-gradient(760px 520px at -8% 12%, rgba(58, 158, 102, .10), transparent 60%),
+    var(--bg);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 14px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+/* 极淡的叶片底纹，纯内联 SVG，不产生任何网络请求 */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cpath d='M18 104C18 58 52 24 116 24c0 64-34 98-88 98-6 0-10-4-10-18Z' fill='%231b7b47'/%3E%3Cpath d='M18 104C46 76 76 50 112 30' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3C/svg%3E");
+  background-size: 150px 150px; opacity: .035;
+}
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* ===================== 顶部生态头图 ===================== */
+.hero {
+  position: relative; z-index: 1; overflow: hidden; color: #fff;
+  padding: 34px 0 68px;
+  background:
+    radial-gradient(720px 340px at 78% 6%, rgba(255, 255, 255, .10), transparent 62%),
+    linear-gradient(115deg, #12502e 0%, #1a7a46 48%, #35a869 100%);
+}
+.hero-art {
+  position: absolute; right: 0; bottom: 0; width: min(58%, 720px); height: 100%;
+  opacity: .92; pointer-events: none;
+}
+.hero-wave { position: absolute; left: 0; right: 0; bottom: -1px; width: 100%; height: 58px; display: block; }
+.hero-wave path { fill: var(--bg); }
+.hero-inner {
+  position: relative; z-index: 2; max-width: 1180px; margin: 0 auto; padding: 0 20px;
+  display: flex; justify-content: space-between; align-items: center; gap: 28px;
+}
+.brand { display: flex; align-items: center; gap: 16px; }
+.brand-mark {
+  width: 58px; height: 58px; flex: 0 0 auto; border-radius: 18px; background: #fff;
+  display: grid; place-items: center; box-shadow: 0 8px 22px rgba(4, 40, 20, .22);
+}
+.brand-mark svg { width: 34px; height: 34px; }
+.brand-kicker { font-size: 11px; letter-spacing: 2.4px; color: rgba(255, 255, 255, .74); font-weight: 600; }
+.brand h1 { margin: 2px 0 6px; font-size: 27px; font-weight: 700; letter-spacing: -.5px; }
+.brand h1 .sep { color: rgba(255, 255, 255, .5); font-weight: 400; margin: 0 2px; }
+.lead { margin: 0; color: rgba(255, 255, 255, .84); font-size: 13.5px; max-width: 560px; line-height: 1.7; }
+.hero-side { text-align: right; flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 9px; }
+.hero-chip {
+  display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: rgba(255, 255, 255, .92);
+  background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .24);
+  padding: 6px 13px; border-radius: 999px;
+}
+.hero-chip svg { width: 14px; height: 14px; }
+.mode-badge {
+  display: inline-block; padding: 7px 15px; border-radius: 999px; font-size: 12px; font-weight: 700;
+  background: rgba(255, 255, 255, .18); color: #fff; border: 1px solid rgba(255, 255, 255, .32);
+  backdrop-filter: blur(4px);
+}
+.mode-badge.demo { background: rgba(243, 181, 63, .22); color: #ffe9bd; border-color: rgba(255, 214, 130, .5); }
+.mode-note { font-size: 12px; color: rgba(255, 255, 255, .74); }
+
+/* ===================== 布局与卡片 ===================== */
+.wrap { max-width: 1180px; margin: 0 auto; padding: 22px 20px 48px; position: relative; z-index: 1; }
+
+.eco-strip {
+  display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+  padding: 11px 16px; margin-bottom: 16px; box-shadow: var(--shadow-sm);
+}
+.eco-strip-title { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 700; color: var(--brand-ink); margin-right: 4px; }
+.eco-strip-title svg { width: 16px; height: 16px; }
+.eco-chip {
+  display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ink-2);
+  background: #f7fbf6; border: 1px solid var(--line); padding: 5px 11px; border-radius: 999px;
+}
+.eco-chip i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); display: inline-block; box-shadow: 0 0 0 3px rgba(45, 120, 70, .08); }
+.eco-chip b { font-weight: 600; color: var(--muted); }
+
+.notice {
+  position: relative; padding: 12px 16px 12px 42px; border-radius: 12px; margin-bottom: 16px; font-size: 13px;
+  background: linear-gradient(100deg, #fff6e6, #fffaf0); color: #8a5a12;
+  border: 1px solid #f2ddb0; box-shadow: var(--shadow-sm);
+}
+.notice::before {
+  content: ""; position: absolute; left: 14px; top: 13px; width: 18px; height: 18px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c8891f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 20A7 7 0 0 1 4 13C4 7 9 3 21 3c0 12-4 17-10 17Z'/%3E%3Cpath d='M4 21c3-6 7-10 13-14'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 336px; gap: 18px; align-items: start; }
+.col-main, .col-side { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+
+.card {
+  position: relative; background: var(--card); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 20px 22px; box-shadow: var(--shadow-md);
+}
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.card-head h2 { margin: 0; font-size: 15.5px; font-weight: 700; letter-spacing: -.2px; display: flex; align-items: center; gap: 10px; }
+.step-num {
+  width: 26px; height: 26px; flex: 0 0 auto; border-radius: 9px; display: grid; place-items: center;
+  font-size: 13px; font-weight: 700; color: #fff;
+  background: linear-gradient(135deg, var(--brand-2), var(--brand-deep));
+  box-shadow: 0 4px 10px rgba(27, 123, 71, .28);
+}
+.col-side .card-head h2::before, .about summary::after {
+  content: ""; width: 9px; height: 9px; border-radius: 50% 50% 50% 2px;
+  background: var(--brand-2); transform: rotate(-40deg); flex: 0 0 auto;
+}
+.hint { font-size: 12px; color: var(--muted); }
+
+/* ===================== 输入区 ===================== */
+.tabs { display: inline-flex; gap: 4px; background: #eef5ec; border: 1px solid var(--line); border-radius: 12px; padding: 4px; margin-bottom: 18px; }
+.tab {
+  border: 0; background: transparent; padding: 8px 18px; cursor: pointer; font-size: 13px;
+  color: var(--muted); border-radius: 9px; font-family: inherit; font-weight: 500; transition: .18s;
+}
+.tab:hover { color: var(--brand-ink); }
+.tab.active { color: #fff; font-weight: 700; background: linear-gradient(135deg, var(--brand), var(--brand-deep)); box-shadow: 0 4px 12px rgba(27, 123, 71, .25); }
+
+.input-row { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  border: 1px solid var(--line); background: #fff; color: var(--ink-2);
+  padding: 9px 16px; border-radius: 10px; cursor: pointer; font-size: 13px; font-family: inherit; font-weight: 500;
+  transition: transform .15s, box-shadow .18s, border-color .18s, background .18s;
+}
+.btn:hover:not(:disabled) { border-color: #a9d3b4; background: #f7fcf7; transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+.btn:active:not(:disabled) { transform: translateY(0); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn-primary { background: linear-gradient(135deg, var(--brand), var(--brand-deep)); border-color: transparent; color: #fff; box-shadow: 0 6px 16px rgba(27, 123, 71, .24); }
+.btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, #34ac6d, #166a3c); border-color: transparent; box-shadow: 0 8px 20px rgba(27, 123, 71, .32); }
+.btn-small { padding: 6px 12px; font-size: 12px; border-radius: 9px; }
+.btn-ghost { border-color: transparent; background: var(--brand-soft); color: var(--brand-ink); }
+.btn-ghost:hover:not(:disabled) { background: #dcefd8; border-color: transparent; }
+.btn.is-disabled { opacity: .5; cursor: not-allowed; }
+
+.dropzone {
+  margin-top: 12px; padding: 14px 16px; border: 1.5px dashed #b9d8bf; border-radius: 12px;
+  font-size: 12.5px; color: var(--muted); transition: .18s;
+  background: linear-gradient(180deg, #fbfdf9, #f2faf1);
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.dropzone .dz-icon { width: 16px; height: 16px; opacity: .75; flex: 0 0 auto; }
+.dropzone.over { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-ink); }
+
+.text-input {
+  flex: 1 1 240px; min-width: 180px; padding: 10px 14px; border: 1px solid var(--line);
+  border-radius: 10px; font-size: 13px; font-family: inherit; background: #fbfdfb; color: var(--ink);
+  transition: .18s;
+}
+.text-input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(46, 158, 99, .15); background: #fff; }
+
+.quick-tags { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 14px; }
+.quick-tags button {
+  border: 1px solid var(--line); background: #f7fbf6; color: var(--muted);
+  border-radius: 999px; padding: 5px 13px; font-size: 12px; cursor: pointer; font-family: inherit; transition: .16s;
+}
+.quick-tags button:hover { color: var(--brand-ink); border-color: var(--brand); background: var(--brand-soft); transform: translateY(-1px); }
+
+.panel-note { font-size: 13px; color: var(--muted); margin: 0 0 14px; }
+.demo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 11px; }
+.demo-item {
+  border: 1px solid var(--line); border-radius: 13px; padding: 14px; cursor: pointer;
+  background: linear-gradient(180deg, #fff, #fafdfa); text-align: left; font-family: inherit;
+  color: var(--ink); transition: .18s;
+}
+.demo-item:hover { border-color: var(--brand); background: var(--brand-soft); transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.demo-item .swatch { width: 26px; height: 26px; border-radius: 10px 10px 10px 3px; margin-bottom: 10px; box-shadow: inset 0 -2px 4px rgba(0, 0, 0, .12); }
+.demo-item strong { display: block; font-size: 13.5px; font-weight: 700; }
+.demo-item span { font-size: 11.5px; color: var(--muted); }
+
+.stage {
+  position: relative; margin-top: 14px; border: 1px solid var(--line); border-radius: 14px;
+  background:
+    radial-gradient(circle at 1px 1px, rgba(46, 158, 99, .09) 1px, transparent 0) 0 0 / 22px 22px,
+    linear-gradient(180deg, #f7fcf6, #eef7ee);
+  min-height: 244px; display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+.stage canvas, .stage video { display: block; max-width: 100%; width: 100%; height: auto; }
+.stage video { position: absolute; inset: 0; object-fit: cover; }
+.stage.captured video { display: none; }
+.stage-empty { text-align: center; color: var(--muted); padding: 34px 16px; }
+.stage-empty p { margin: 4px 0; font-size: 13.5px; }
+.stage-empty .sub { font-size: 12px; color: #93a99a; }
+.stage-leaf {
+  width: 64px; height: 64px; margin: 0 auto 12px; border-radius: 20px; background: var(--brand-soft);
+  display: grid; place-items: center; box-shadow: 0 8px 20px rgba(27, 123, 71, .10);
+}
+.stage-leaf svg { width: 36px; height: 36px; }
+.stage-caption { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
+
+/* ===================== 识别设置 ===================== */
+.threshold-row { display: flex; align-items: center; gap: 14px; }
+.threshold-row label { font-size: 13px; flex: 0 0 auto; font-weight: 500; }
+.threshold-row input[type=range] { flex: 1; accent-color: var(--brand); height: 6px; cursor: pointer; }
+.threshold-row output {
+  font-variant-numeric: tabular-nums; font-weight: 700; font-size: 14px; min-width: 48px;
+  color: var(--brand-ink); background: var(--brand-soft); padding: 3px 8px; border-radius: 8px; text-align: center;
+}
+.model-row { margin-top: 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.check { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+.check input { accent-color: var(--brand); width: 16px; height: 16px; }
+.model-control { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.model-status { font-size: 12.5px; color: var(--muted); line-height: 1.6; flex: 1 1 240px; }
+.model-actions { display: flex; gap: 8px; flex: 0 0 auto; }
+.cam-hint { margin: 10px 0 0; font-size: 12px; line-height: 1.7; color: #7c6a3e; background: var(--sun-soft); border: 1px solid #f2e6cd; padding: 9px 12px; border-radius: 10px; }
+.cam-hint code { background: #fff; padding: 1px 6px; border-radius: 5px; font-size: 11.5px; color: #8a6a2a; }
+
+/* ===================== 分类结果 ===================== */
+.result-card { overflow: hidden; }
+.result-card::before { content: ""; position: absolute; left: 0; top: 0; right: 0; height: 4px; background: linear-gradient(90deg, var(--brand-2), var(--brand), #3aa9c9); }
+.result-empty { color: var(--muted); font-size: 13px; padding: 20px 0; }
+.result-head { display: flex; align-items: flex-start; gap: 16px; padding-bottom: 16px; border-bottom: 1px dashed var(--line); }
+.cat-dot { width: 52px; height: 52px; border-radius: 16px 16px 16px 5px; flex: 0 0 auto; display: grid; place-items: center; color: #fff; font-size: 14px; font-weight: 700; box-shadow: 0 8px 18px rgba(0, 0, 0, .14); }
+.result-title { flex: 1; min-width: 0; }
+.result-title h3 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -.3px; }
+.result-title .item-name { font-size: 13px; color: var(--muted); margin-top: 3px; }
+.conf { font-size: 12px; color: var(--muted); white-space: nowrap; padding-top: 5px; }
+.conf strong { color: var(--brand-ink); font-variant-numeric: tabular-nums; font-size: 15px; }
+.result-section { margin-top: 16px; }
+.result-section h4 { margin: 0 0 7px; font-size: 12px; color: var(--brand-ink); font-weight: 700; letter-spacing: .4px; display: flex; align-items: center; gap: 7px; }
+.result-section h4::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--brand); flex: 0 0 auto; }
+.result-section p { margin: 0; font-size: 13.5px; }
+.rule-list { margin: 6px 0 0; padding-left: 18px; font-size: 13px; color: var(--ink-2); }
+.rule-list li { margin: 3px 0; }
+.myth { background: var(--sun-soft); border-left: 3px solid var(--sun); padding: 10px 14px; border-radius: 0 10px 10px 0; font-size: 13px; }
+.result-actions { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 18px; }
+.low-note { background: var(--sun-soft); border: 1px solid #f2dfba; color: #8a5a12; padding: 11px 14px; border-radius: 10px; font-size: 13px; margin-bottom: 14px; }
+.compare-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 12px; border-radius: 10px; overflow: hidden; }
+.compare-table th, .compare-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.compare-table th { color: var(--brand-ink); background: var(--brand-soft); font-weight: 700; }
+
+/* ===================== 状态机与统计 ===================== */
+.state-box { background: linear-gradient(135deg, #e9f6e7, #dff0e2); border: 1px solid #cfe8d2; border-radius: 14px; padding: 15px 16px; position: relative; overflow: hidden; }
+.state-box::after { content: ""; position: absolute; right: -16px; bottom: -24px; width: 96px; height: 96px; border-radius: 50% 50% 50% 6px; background: rgba(46, 158, 99, .10); transform: rotate(-25deg); }
+.state-label { font-size: 11px; color: var(--brand-ink); opacity: .8; letter-spacing: .5px; }
+.state-box strong { display: block; font-size: 19px; font-weight: 700; margin: 3px 0 5px; color: var(--brand-ink); }
+.state-box p { margin: 0; font-size: 12.5px; color: #3c6b4e; position: relative; z-index: 1; }
+.log-wrap { margin-top: 14px; max-height: 172px; overflow: auto; }
+.state-log { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: 11px; line-height: 1.95; color: var(--muted); }
+.state-log .ok { color: var(--brand-ink); }
+.state-log .bad { color: #c2501c; }
+.tiny { font-size: 11.5px; color: var(--muted); margin: 12px 0 0; line-height: 1.6; }
+
+.metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.metric { background: linear-gradient(180deg, #f8fcf7, #f0f8ef); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; transition: .18s; }
+.metric:hover { border-color: var(--brand); transform: translateY(-1px); }
+.metric span { display: block; font-size: 11.5px; color: var(--muted); }
+.metric strong { display: block; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 3px; color: var(--brand-ink); }
+.chart-block { margin-top: 18px; }
+.chart-block h3 { margin: 0 0 10px; font-size: 12px; font-weight: 700; color: var(--brand-ink); letter-spacing: .3px; }
+.cat-bar { margin-bottom: 10px; }
+.cat-bar .bar-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 5px; }
+.cat-bar .bar-track { height: 9px; border-radius: 6px; background: #eaf1e8; overflow: hidden; }
+.cat-bar .bar-fill { height: 100%; border-radius: 6px; transition: width .5s cubic-bezier(.2, .8, .2, 1); }
+.week-bars { display: flex; align-items: flex-end; gap: 7px; height: 78px; padding-top: 6px; border-bottom: 1px solid var(--line); }
+.week-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.week-col .bar { width: 100%; max-width: 26px; background: linear-gradient(180deg, var(--brand-2), var(--brand-deep)); border-radius: 6px 6px 0 0; min-height: 2px; transition: height .4s; }
+.week-col span { font-size: 10px; color: var(--muted); }
+
+/* ===================== 说明与页脚 ===================== */
+.about { margin-top: 18px; }
+.about summary { cursor: pointer; font-size: 14.5px; font-weight: 700; list-style: none; display: flex; align-items: center; gap: 9px; }
+.about summary::-webkit-details-marker { display: none; }
+.about summary:hover { color: var(--brand-ink); }
+.about-body { margin-top: 16px; border-top: 1px dashed var(--line); padding-top: 16px; }
+.about-body h3 { margin: 18px 0 7px; font-size: 13px; font-weight: 700; color: var(--brand-ink); }
+.about-body h3:first-child { margin-top: 0; }
+.about-body p { margin: 0 0 8px; font-size: 13px; color: var(--ink-2); line-height: 1.75; }
+.about-body code { background: var(--brand-soft); color: var(--brand-ink); padding: 2px 6px; border-radius: 6px; font-size: 12px; }
+.footer { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.footer span:first-child { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; color: var(--brand-ink); }
+.footer span:first-child::before { content: ""; width: 9px; height: 9px; border-radius: 50% 50% 50% 2px; background: var(--brand-2); transform: rotate(-40deg); }
+
+/* ===================== 弹窗与自检 ===================== */
+/* 关键兜底：作者样式的 display 会覆盖浏览器给 [hidden] 的默认 display:none，
+   否则带 hidden 的遮罩会从首屏就显示、盖住整个页面。统一用全局规则压住。 */
+[hidden] { display: none !important; }
+.modal-mask { position: fixed; inset: 0; background: rgba(12, 38, 24, .52); backdrop-filter: blur(3px); display: grid; place-items: center; z-index: 20; padding: 20px; }
+.modal { position: relative; background: #fff; border-radius: 20px; padding: 26px 24px 22px; width: min(440px, 100%); box-shadow: var(--shadow-lg); overflow: hidden; }
+.modal::before { content: ""; position: absolute; left: 0; top: 0; right: 0; height: 5px; background: linear-gradient(90deg, var(--brand-2), var(--brand-deep)); }
+.modal-close { position: absolute; top: 12px; right: 14px; border: 0; background: #eef5ec; color: var(--muted); font-size: 20px; line-height: 1; width: 30px; height: 30px; border-radius: 9px; cursor: pointer; font-family: inherit; }
+.modal-close:hover { color: var(--ink); background: var(--brand-soft); }
+.modal h2 { margin: 0 0 6px; font-size: 18px; font-weight: 700; }
+.modal-note { margin: 0 0 16px; font-size: 13px; color: var(--muted); }
+.cat-options { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.cat-option { display: flex; align-items: center; gap: 9px; border: 1px solid var(--line); border-radius: 11px; padding: 11px 12px; cursor: pointer; font-size: 13px; font-family: inherit; background: #fff; color: var(--ink); transition: .16s; }
+.cat-option:hover { border-color: var(--brand); background: #f8fcf7; }
+.cat-option.selected { border-color: var(--brand); background: var(--brand-soft); font-weight: 700; box-shadow: 0 0 0 2px rgba(46, 158, 99, .15); }
+.cat-option .swatch { width: 15px; height: 15px; border-radius: 6px 6px 6px 2px; flex: 0 0 auto; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 20px; }
+
+.boot-banner { margin: 0 0 14px; padding: 11px 15px; border: 1px solid #f0d590; background: #fff8e6; color: #7a5b12; border-radius: 12px; font-size: 13px; line-height: 1.65; }
+.boot-banner code { background: #f6ecd0; padding: 1px 6px; border-radius: 5px; }
+.boot-banner[hidden] { display: none; }
+.boot-banner.error { border-color: #e6b0b0; background: #fdf0f0; color: #8a2b2b; }
+
+/* ===================== 响应式 ===================== */
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .hero-inner { flex-direction: column; align-items: flex-start; }
+  .hero-side { text-align: left; align-items: flex-start; }
+  .hero-art { width: 82%; opacity: .5; }
+}
+@media (max-width: 560px) {
+  .brand h1 { font-size: 22px; }
+  .hero { padding: 26px 0 58px; }
+  .card { padding: 18px 16px; }
+  .tab { padding: 8px 13px; }
+  .metrics { gap: 8px; }
+}
+
+/* ===================== AI 实验与评测 ===================== */
+.eco-link {
+  margin-left: auto; font-size: 12px; font-weight: 700; color: var(--brand-ink);
+  text-decoration: none; background: var(--brand-soft); border: 1px solid #cfe8d2;
+  padding: 5px 12px; border-radius: 999px; transition: .16s;
+}
+.eco-link:hover { background: #d8eed7; transform: translateY(-1px); }
+
+.eval { margin-top: 18px; scroll-margin-top: 18px; }
+.eval::before { content: ""; position: absolute; left: 0; top: 0; right: 0; height: 4px; background: linear-gradient(90deg, #3aa9c9, var(--brand), var(--brand-2)); }
+.eval-source { font-size: 12.5px; color: var(--ink-2); background: #f6fbf5; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; line-height: 1.75; }
+.eval-source b { color: var(--brand-ink); font-variant-numeric: tabular-nums; }
+.eval-source .tiny { display: block; margin-top: 6px; }
+.demo-flag { display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; color: #8a5a12; background: #fff3d6; border: 1px solid #f0d9a4; }
+.eval-toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 4px; }
+
+.eval-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+.eval-block { border: 1px solid var(--line); border-radius: 14px; padding: 16px; background: linear-gradient(180deg, #fff, #fbfdfa); min-width: 0; }
+.eval-wide { grid-column: 1 / -1; }
+.eval-block h3 { margin: 0 0 12px; font-size: 13px; font-weight: 700; color: var(--brand-ink); display: flex; align-items: center; gap: 8px; }
+.eval-block h3::before { content: ""; width: 8px; height: 8px; border-radius: 50% 50% 50% 2px; background: var(--brand-2); transform: rotate(-40deg); flex: 0 0 auto; }
+.eval-empty { font-size: 12.5px; color: var(--muted); line-height: 1.8; background: #f7fbf6; border: 1px dashed var(--line); border-radius: 10px; padding: 14px; }
+
+.chain-cap { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+.top-list { display: flex; flex-direction: column; gap: 7px; }
+.top-row { display: grid; grid-template-columns: 108px minmax(0, 1fr) 46px 56px; align-items: center; gap: 8px; font-size: 11.5px; }
+.top-label { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top-track { height: 9px; background: #eaf1e8; border-radius: 6px; overflow: hidden; }
+.top-bar { height: 100%; border-radius: 6px; background: #b9cdbd; transition: width .4s; }
+.top-bar.mapped { background: linear-gradient(90deg, var(--brand-2), var(--brand-deep)); }
+.top-score { text-align: right; font-variant-numeric: tabular-nums; color: var(--brand-ink); font-weight: 700; }
+.top-tag { font-size: 11px; color: var(--muted); text-align: right; }
+.chain-flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line); }
+.chain-step { flex: 1 1 120px; min-width: 0; background: var(--brand-soft); border: 1px solid #cfe8d2; border-radius: 10px; padding: 9px 11px; }
+.chain-step span { display: block; font-size: 11px; color: var(--muted); }
+.chain-step strong { display: block; font-size: 13px; color: var(--brand-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chain-arrow { color: var(--brand); font-weight: 700; font-size: 16px; flex: 0 0 auto; }
+
+.eval-threshold-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.eval-threshold-row label { font-size: 12px; font-weight: 600; flex: 0 0 auto; }
+.eval-threshold-row input[type=range] { flex: 1; accent-color: var(--brand); cursor: pointer; }
+.eval-threshold-row output { font-size: 13px; font-weight: 700; color: var(--brand-ink); background: var(--brand-soft); padding: 3px 9px; border-radius: 8px; font-variant-numeric: tabular-nums; min-width: 48px; text-align: center; }
+.eval-curve { width: 100%; height: auto; display: block; }
+.curve-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--muted); margin-top: 6px; }
+.curve-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.curve-legend i { width: 12px; height: 3px; border-radius: 2px; display: inline-block; }
+.curve-legend .lg-a { background: #2e9e63; }
+.curve-legend .lg-b { background: #e0a23a; }
+.eval-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.eval-kpi { background: #f7fbf6; border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; }
+.eval-kpi span { display: block; font-size: 11px; color: var(--muted); }
+.eval-kpi strong { display: block; font-size: 16px; font-weight: 700; color: var(--brand-ink); font-variant-numeric: tabular-nums; margin-top: 2px; }
+
+.eval-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.eval-table th, .eval-table td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--line); }
+.eval-table th { color: var(--brand-ink); background: var(--brand-soft); font-weight: 700; font-size: 11.5px; }
+.flow-table th, .flow-table td { text-align: center; }
+.flow-table thead th:first-child, .flow-table tbody th { text-align: left; }
+.flow-cell { color: var(--muted); font-variant-numeric: tabular-nums; }
+.flow-cell.hot { background: #fff3d6; color: #8a5a12; font-weight: 700; border-radius: 6px; }
+
+.machine-board { display: flex; flex-direction: column; gap: 12px; }
+.machine-states { display: flex; flex-wrap: wrap; gap: 7px; }
+.machine-state { border: 1px solid var(--line); background: #f7fbf6; color: var(--muted); border-radius: 9px; padding: 6px 10px; font-size: 12px; display: inline-flex; align-items: center; gap: 6px; }
+.machine-state em { font-style: normal; font-size: 10px; opacity: .7; font-family: ui-monospace, Consolas, monospace; }
+.machine-state.on { background: linear-gradient(135deg, var(--brand), var(--brand-deep)); color: #fff; border-color: transparent; font-weight: 700; box-shadow: 0 4px 12px rgba(27, 123, 71, .22); }
+.machine-now { font-size: 12.5px; color: var(--ink-2); }
+.machine-now strong { color: var(--brand-ink); }
+.machine-events { display: flex; flex-wrap: wrap; gap: 7px; }
+.machine-ev { border: 1px solid var(--line); background: #fff; color: var(--brand-ink); border-radius: 8px; padding: 5px 11px; font-size: 11.5px; font-family: ui-monospace, Consolas, monospace; cursor: pointer; transition: .16s; }
+.machine-ev:hover { border-color: var(--brand); background: var(--brand-soft); }
+.machine-ev.blocked { color: #8fa396; background: #f6f8f5; border-color: #dce8dc; }
+.machine-ev.blocked:hover { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-ink); }
+.machine-log { font-family: ui-monospace, Consolas, monospace; font-size: 11px; line-height: 1.9; color: var(--muted); background: #f7fbf6; border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; max-height: 118px; overflow: auto; }
+.machine-log .ok { color: var(--brand-ink); }
+.machine-log .bad { color: #c2501c; }
+
+@media (max-width: 760px) {
+  .eval-grid { grid-template-columns: minmax(0, 1fr); }
+  .eval-wide { grid-column: auto; }
+  .top-row { grid-template-columns: 90px minmax(0, 1fr) 42px; }
+  .top-tag { display: none; }
+  .eval-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ===================== 分类知识馆（cx- 前缀，独立命名空间） ===================== */
+.eco-strip { flex-wrap: wrap; }
+.eco-link { white-space: nowrap; }
+
+.cx { position: relative; overflow: hidden; }
+.cx::before {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+  background: linear-gradient(90deg, #2563eb, #16a34a, #79c25a, #f3b53f, #dc2626);
+  opacity: .8;
+}
+.cx-badge {
+  display: inline-flex; vertical-align: middle; width: 30px; height: 30px;
+  margin-right: 9px; border-radius: 9px; background: var(--brand-soft);
+  align-items: center; justify-content: center;
+}
+.cx-badge svg { width: 20px; height: 20px; }
+
+/* 顶部体量徽标：一眼看出「内容很多」 */
+.cx-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 4px 0 18px; }
+.cx-stat {
+  background: linear-gradient(150deg, #f4fbf2, #ffffff);
+  border: 1px solid var(--line); border-radius: 13px; padding: 12px 10px;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.cx-stat strong { font-size: 25px; line-height: 1.1; color: var(--brand-ink); font-variant-numeric: tabular-nums; letter-spacing: -.5px; }
+.cx-stat span { font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+.cx-stat-note { background: linear-gradient(150deg, #fff8ea, #ffffff); }
+.cx-stat-note strong { color: #a5741a; }
+
+/* 标签页 */
+.cx-tabs { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--line); padding-bottom: 12px; margin-bottom: 16px; }
+.cx-tab {
+  border: 1px solid var(--line); background: #f7fbf6; color: var(--ink-2);
+  border-radius: 999px; padding: 7px 16px; font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: .18s; font-family: inherit;
+}
+.cx-tab:hover { border-color: var(--brand); background: var(--brand-soft); }
+.cx-tab.active {
+  background: linear-gradient(135deg, var(--brand), var(--brand-deep));
+  color: #fff; border-color: transparent; box-shadow: 0 4px 14px rgba(27, 123, 71, .24);
+}
+/* 标签页不使用入场动画：避免切换瞬间出现半透明白屏，也保证截图与低性能设备一致 */
+.cx-intro { margin: 0 0 14px; color: var(--muted); font-size: 12.5px; }
+.cx-sub-title { font-size: 14px; color: var(--brand-ink); margin: 6px 0 12px; }
+.cx-empty { color: var(--muted); font-size: 13px; padding: 22px; text-align: center; background: #f7fbf6; border: 1px dashed var(--line); border-radius: 12px; }
+
+/* 百科：搜索 + 筛选 */
+.cx-tools { display: flex; flex-direction: column; gap: 10px; }
+/* 原 .text-input 带 flex:1 1 240px，在纵向 flex 容器里会把高度撑开，这里覆盖掉 */
+.cx-tools .text-input { width: 100%; flex: 0 0 auto; height: 42px; padding: 9px 13px; }
+.cx-filters { display: flex; flex-wrap: wrap; gap: 7px; }
+.cx-chip {
+  border: 1px solid var(--line); background: #fff; color: var(--ink-2);
+  border-radius: 8px; padding: 5px 13px; font-size: 12px; cursor: pointer;
+  font-family: inherit; transition: .16s;
+}
+.cx-chip:hover { border-color: var(--brand); }
+.cx-chip.active { color: #fff; border-color: transparent; background: var(--c, var(--brand)); font-weight: 700; }
+.cx-count { font-size: 12px; color: var(--muted); margin: 12px 0 10px; }
+
+.cx-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.cx-item {
+  border: 1px solid var(--line); border-left: 3px solid var(--c, var(--brand));
+  border-radius: 11px; background: #fff; overflow: hidden; transition: .18s;
+}
+.cx-item:hover { box-shadow: var(--shadow-md); border-color: var(--c, var(--brand)); }
+.cx-item[open] { background: var(--t, var(--brand-soft)); }
+.cx-item summary {
+  list-style: none; cursor: pointer; padding: 10px 11px;
+  display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px; align-items: center;
+}
+.cx-item summary::-webkit-details-marker { display: none; }
+.cx-dot {
+  width: 24px; height: 24px; border-radius: 8px; background: var(--c, var(--brand));
+  color: #fff; font-size: 12px; font-weight: 700; display: inline-flex;
+  align-items: center; justify-content: center;
+}
+.cx-item-name { font-size: 13px; font-weight: 700; color: var(--ink); line-height: 1.35; }
+.cx-item-cat { grid-column: 2 / 3; font-size: 11px; color: var(--muted); }
+.cx-item-arrow {
+  grid-column: 3 / 4; grid-row: 1 / 3; width: 22px; height: 22px; border-radius: 7px;
+  background: #f1f7f0; color: var(--brand-ink); display: inline-flex;
+  align-items: center; justify-content: center; font-size: 15px; transition: .18s;
+}
+.cx-item[open] .cx-item-arrow { transform: rotate(45deg); background: var(--c, var(--brand)); color: #fff; }
+.cx-item-body { padding: 2px 12px 12px; border-top: 1px dashed var(--line); }
+.cx-item-body p { font-size: 12px; line-height: 1.7; color: var(--ink-2); margin: 10px 0 0; }
+.cx-item-body b {
+  display: inline-block; font-size: 10.5px; font-weight: 700; color: var(--c, var(--brand));
+  background: #fff; border: 1px solid var(--line); border-radius: 5px;
+  padding: 1px 6px; margin-right: 7px; vertical-align: 1px;
+}
+
+/* 易错对照 */
+.cx-trap-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.cx-trap { border: 1px solid var(--line); border-radius: 12px; background: #fff; padding: 12px 14px; }
+.cx-trap-head { display: flex; align-items: center; gap: 8px; }
+.cx-trap-no { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: #fff; background: var(--brand-deep); border-radius: 6px; padding: 2px 6px; }
+.cx-trap-head strong { font-size: 13.5px; color: var(--ink); }
+.cx-trap-arrow { display: flex; align-items: center; gap: 8px; margin: 9px 0 7px; flex-wrap: wrap; }
+.cx-guess { font-size: 12px; color: #8a5a12; background: #fff8ea; border: 1px solid #f0dfb8; border-radius: 7px; padding: 3px 9px; text-decoration: line-through; }
+.cx-arrow { color: var(--brand); font-weight: 700; }
+.cx-truth { font-size: 12px; font-weight: 700; color: #fff; background: linear-gradient(135deg, var(--brand), var(--brand-deep)); border-radius: 7px; padding: 3px 9px; }
+.cx-trap p { font-size: 12px; line-height: 1.7; color: var(--muted); margin: 0; }
+
+/* 分类小测验 */
+.cx-quiz-bar { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 7px; }
+.cx-quiz-progress { height: 6px; background: var(--brand-soft); border-radius: 99px; overflow: hidden; margin-bottom: 18px; }
+.cx-quiz-progress i { display: block; height: 100%; background: linear-gradient(90deg, var(--brand-2), var(--brand-deep)); border-radius: 99px; transition: width .3s; }
+.cx-quiz-q { font-size: 16px; color: var(--ink); margin: 0 0 14px; line-height: 1.55; }
+.cx-quiz-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.cx-quiz-opt {
+  border: 1px solid var(--line); background: #fff; color: var(--ink-2); border-radius: 10px;
+  padding: 11px 14px; font-size: 13px; text-align: left; cursor: pointer;
+  font-family: inherit; transition: .16s;
+}
+.cx-quiz-opt:hover:not(:disabled) { border-color: var(--brand); background: var(--brand-soft); }
+.cx-quiz-opt:disabled { cursor: default; }
+.cx-quiz-opt.right { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-ink); font-weight: 700; }
+.cx-quiz-opt.wrong { border-color: #e0a23a; background: #fff8ea; color: #8a5a12; }
+.cx-quiz-feedback { margin-top: 13px; border-radius: 10px; padding: 11px 13px; font-size: 12.5px; line-height: 1.7; }
+.cx-quiz-feedback.ok { background: var(--brand-soft); color: var(--brand-ink); border: 1px solid #c6e7c6; }
+.cx-quiz-feedback.bad { background: #fff8ea; color: #8a5a12; border: 1px solid #f0dfb8; }
+.cx-quiz-feedback strong { display: block; font-size: 13px; margin-bottom: 2px; }
+.cx-quiz-next { margin-top: 10px; }
+.cx-quiz-done { text-align: center; padding: 26px 16px; }
+.cx-quiz-score { font-size: 46px; font-weight: 800; color: var(--brand-ink); line-height: 1; font-variant-numeric: tabular-nums; }
+.cx-quiz-score span { font-size: 19px; color: var(--muted); font-weight: 600; }
+.cx-quiz-done h3 { margin: 10px 0 8px; font-size: 18px; color: var(--ink); }
+.cx-quiz-done p { font-size: 12.5px; color: var(--muted); max-width: 520px; margin: 0 auto 16px; line-height: 1.8; }
+
+/* 环保冷知识数字墙 */
+.cx-fact-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.cx-fact {
+  border: 1px solid var(--line); border-radius: 13px; padding: 14px 13px;
+  background: linear-gradient(155deg, #f2faf0, #ffffff 70%);
+}
+.cx-fact-num { font-size: 29px; font-weight: 800; color: var(--brand-deep); line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -1px; }
+.cx-fact-num span { font-size: 13px; font-weight: 700; margin-left: 3px; color: var(--brand); letter-spacing: 0; }
+.cx-fact strong { display: block; font-size: 12.5px; color: var(--ink); margin: 7px 0 4px; }
+.cx-fact p { font-size: 11.5px; color: var(--muted); line-height: 1.65; margin: 0; }
+
+/* 四步口诀 + 场景速查 */
+.cx-rhyme { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 22px; }
+.cx-rhyme-step { border: 1px solid var(--line); border-radius: 12px; padding: 12px 13px; background: #fff; }
+.cx-rhyme-step > span {
+  display: inline-flex; align-items: center; justify-content: center; width: 27px; height: 27px;
+  border-radius: 9px; background: var(--brand-soft); color: var(--brand-ink); font-size: 14px; font-weight: 800;
+}
+.cx-rhyme-step strong { display: block; font-size: 13px; margin: 8px 0 3px; color: var(--ink); }
+.cx-rhyme-step p { font-size: 11.5px; color: var(--muted); line-height: 1.65; margin: 0; }
+.cx-scene-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.cx-scene { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: #fff; }
+.cx-scene-head { display: flex; align-items: baseline; gap: 9px; margin-bottom: 9px; flex-wrap: wrap; }
+.cx-scene-head strong { font-size: 13.5px; color: var(--brand-ink); }
+.cx-scene-head span { font-size: 11px; color: var(--muted); }
+.cx-scene-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.cx-scene-tag {
+  display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px;
+  border: 1px solid var(--line); border-left: 3px solid var(--c, var(--brand));
+  background: var(--t, #f7fbf6); color: var(--ink-2); border-radius: 7px; padding: 3px 7px;
+}
+.cx-scene-tag i { font-style: normal; font-size: 10px; font-weight: 700; color: #fff; background: var(--c, var(--brand)); border-radius: 4px; padding: 0 4px; }
+
+@media (max-width: 980px) {
+  .cx-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cx-fact-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cx-rhyme { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  .cx-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cx-grid, .cx-trap-grid, .cx-scene-grid, .cx-quiz-options { grid-template-columns: minmax(0, 1fr); }
+  .cx-fact-grid, .cx-rhyme { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cx-tab { padding: 6px 12px; font-size: 12px; }
+}
+
+/* ===================== 垃圾图鉴（gx- 前缀） ===================== */
+.cx-stats { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.gx-summary {
+  display: grid; grid-template-columns: 215px minmax(0, 1fr); gap: 18px;
+  background: linear-gradient(120deg, #eaf7e7, #ffffff 72%);
+  border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px;
+}
+.gx-summary-main { border-right: 1px dashed var(--line); padding-right: 16px; }
+.gx-summary-kicker { display: block; font-size: 11px; color: var(--muted); letter-spacing: .5px; }
+.gx-summary-num { font-size: 40px; font-weight: 800; line-height: 1.15; color: var(--brand-ink); font-variant-numeric: tabular-nums; letter-spacing: -1.5px; }
+.gx-summary-num span { font-size: 16px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+.gx-summary-main strong { display: block; font-size: 14px; color: var(--brand-deep); margin-top: 2px; }
+.gx-summary-side { display: flex; flex-direction: column; justify-content: center; gap: 7px; }
+.gx-summary-side p { margin: 0; font-size: 12px; color: var(--ink-2); }
+.gx-progress { height: 10px; background: #e6f2e4; border-radius: 99px; overflow: hidden; }
+.gx-progress i { display: block; height: 100%; background: linear-gradient(90deg, var(--brand-2), var(--brand-deep)); border-radius: 99px; transition: width .25s; }
+.gx-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 14px 0 12px; }
+.gx-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+.gx-card {
+  border: 1px solid var(--line); border-radius: 12px; background: #fff; padding: 11px 12px;
+  text-align: left; cursor: pointer; font-family: inherit; min-height: 132px;
+  display: flex; flex-direction: column; gap: 5px; transition: .16s;
+}
+.gx-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.gx-card.got { border-left: 3px solid var(--c, var(--brand)); }
+.gx-card.todo { background: #f7f9f7; border-style: dashed; }
+.gx-card-top { display: flex; align-items: center; justify-content: space-between; }
+.gx-rarity { font-size: 10px; padding: 1px 6px; border-radius: 5px; background: #eef4ee; color: var(--muted); }
+.gx-rarity.tricky { background: #fff3d6; color: #8a5a12; }
+.gx-rarity.rare { background: #e8ecff; color: #3b4ab0; }
+.gx-lock, .gx-check { font-size: 13px; font-weight: 700; }
+.gx-lock { color: #9aab9d; }
+.gx-check { color: var(--brand); }
+.gx-card-icon {
+  width: 34px; height: 34px; border-radius: 10px; font-size: 15px; font-weight: 800;
+  background: var(--t, var(--brand-soft)); color: var(--c, var(--brand));
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.gx-card.todo .gx-card-icon { background: #e9eee9; color: #9aab9d; }
+.gx-card strong { font-size: 12.5px; color: var(--ink); line-height: 1.35; }
+.gx-card.todo strong { color: #8a9b8e; }
+.gx-card-cat { font-size: 11px; color: var(--muted); }
+.gx-card-meta { font-size: 10.5px; color: var(--muted); margin-top: auto; }
+
+/* ===================== 物品生命旅程（jn- 前缀） ===================== */
+.jn-picker { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.jn-chip {
+  border: 1px solid var(--line); background: #fff; border-radius: 999px;
+  padding: 6px 13px 6px 7px; font-size: 12px; cursor: pointer; font-family: inherit;
+  display: inline-flex; align-items: center; gap: 7px; transition: .16s;
+}
+.jn-chip i {
+  width: 20px; height: 20px; border-radius: 7px; background: var(--c, var(--brand));
+  color: #fff; font-style: normal; font-size: 10px; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.jn-chip:hover { border-color: var(--brand); }
+.jn-chip.active { border-color: var(--c, var(--brand)); background: var(--t, var(--brand-soft)); font-weight: 700; color: var(--brand-ink); }
+.jn-stage { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; background: linear-gradient(160deg, #f6fbf4, #ffffff 55%); }
+.jn-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.jn-badge { font-size: 10.5px; padding: 2px 8px; border-radius: 6px; font-weight: 700; background: var(--t, var(--brand-soft)); color: var(--c, var(--brand)); border: 1px solid var(--line); }
+.jn-head h3 { margin: 7px 0 0; font-size: 17px; color: var(--ink); }
+.jn-count { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.jn-lead { font-size: 12.5px; color: var(--muted); margin: 8px 0 12px; }
+.jn-progress { height: 5px; background: #e6f2e4; border-radius: 99px; overflow: hidden; margin-bottom: 16px; }
+.jn-progress i { display: block; height: 100%; background: linear-gradient(90deg, var(--brand-2), var(--brand-deep)); transition: width .25s; }
+.jn-track { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+.jn-node {
+  border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 8px 6px;
+  cursor: pointer; font-family: inherit; display: flex; flex-direction: column;
+  align-items: center; gap: 5px; text-align: center; transition: .16s;
+}
+.jn-node i {
+  width: 22px; height: 22px; border-radius: 50%; background: #eef4ee; color: var(--muted);
+  font-style: normal; font-size: 11px; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.jn-node span { font-size: 10.5px; color: var(--muted); line-height: 1.4; }
+.jn-node.done { border-color: #bfe3c2; background: #f2fbf1; }
+.jn-node.done i { background: var(--brand-soft); color: var(--brand-ink); }
+.jn-node.active { border-color: var(--brand); background: var(--brand-soft); box-shadow: 0 3px 10px rgba(27, 123, 71, .12); }
+.jn-node.active i { background: linear-gradient(135deg, var(--brand), var(--brand-deep)); color: #fff; }
+.jn-node.active span { color: var(--brand-ink); font-weight: 700; }
+.jn-detail { border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 14px 16px; display: flex; gap: 14px; align-items: flex-start; min-height: 104px; }
+.jn-step-no { font-size: 28px; font-weight: 800; color: #cfe8cd; line-height: 1; font-variant-numeric: tabular-nums; }
+.jn-step-count { font-size: 10.5px; color: var(--muted); }
+.jn-detail h4 { margin: 3px 0 5px; font-size: 14px; color: var(--ink); }
+.jn-detail p { margin: 0; font-size: 12.5px; color: var(--ink-2); line-height: 1.7; }
+.jn-nav { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.jn-nav .btn:disabled { opacity: .5; cursor: not-allowed; }
+.jn-outcomes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.jn-outcome { border-radius: 12px; padding: 12px 14px; border: 1px solid; }
+.jn-outcome.good { background: var(--brand-soft); border-color: #c6e7c6; }
+.jn-outcome.bad { background: #fff8ea; border-color: #f0dfb8; }
+.jn-outcome strong { font-size: 12.5px; display: block; margin-bottom: 4px; }
+.jn-outcome.good strong { color: var(--brand-ink); }
+.jn-outcome.bad strong { color: #8a5a12; }
+.jn-outcome p { margin: 0; font-size: 11.5px; line-height: 1.7; color: var(--ink-2); }
+
+/* ===================== 我的分类成长报告（gr- 前缀） ===================== */
+.growth { position: relative; overflow: hidden; }
+.growth::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, #f3b53f, #79c25a, #2e9e63, #2563eb); opacity: .8; }
+.gr-hero { display: flex; justify-content: space-between; align-items: center; gap: 16px; background: linear-gradient(115deg, #eaf7e8, #ffffff); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+.gr-level { font-size: 11px; color: var(--brand-ink); background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; font-weight: 700; }
+.gr-hero h3 { margin: 8px 0 4px; font-size: 19px; color: var(--ink); }
+.gr-hero p { margin: 0; font-size: 12px; color: var(--muted); }
+.gr-hero-mark { width: 64px; height: 64px; border-radius: 18px; background: linear-gradient(135deg, var(--brand), var(--brand-deep)); color: #fff; font-size: 22px; font-weight: 800; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(27, 123, 71, .22); flex: 0 0 auto; }
+.gr-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+.gr-metric { border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; background: #fff; }
+.gr-metric span { display: block; font-size: 11px; color: var(--muted); }
+.gr-metric strong { font-size: 24px; color: var(--brand-ink); font-variant-numeric: tabular-nums; }
+.gr-metric em { font-style: normal; font-size: 11px; color: var(--muted); margin-left: 4px; }
+.gr-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
+.gr-panel { border: 1px solid var(--line); border-radius: 12px; padding: 13px 15px; background: #fff; }
+.gr-panel h3 { margin: 0 0 12px; font-size: 13px; color: var(--brand-ink); }
+.gr-bar-row { display: grid; grid-template-columns: 76px minmax(0, 1fr) 62px; gap: 8px; align-items: center; margin-bottom: 9px; }
+.gr-bar-label { font-size: 11.5px; color: var(--ink-2); }
+.gr-bar { height: 9px; background: #eef4ee; border-radius: 99px; overflow: hidden; }
+.gr-bar i { display: block; height: 100%; background: var(--c, var(--brand)); border-radius: 99px; }
+.gr-bar-row b { font-size: 11px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.gr-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; height: 118px; align-items: end; }
+.gr-week-col { display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+.gr-week-num { font-size: 10px; color: var(--muted); height: 14px; }
+.gr-week-bar { width: 100%; flex: 1; display: flex; align-items: flex-end; background: #f4f9f3; border-radius: 5px; overflow: hidden; }
+.gr-week-bar i { display: block; width: 100%; background: linear-gradient(180deg, var(--brand-2), var(--brand-deep)); border-radius: 5px 5px 0 0; }
+.gr-week-label { font-size: 10px; color: var(--muted); }
+.gr-confused > div { display: flex; align-items: center; gap: 9px; padding: 7px 0; border-bottom: 1px dashed var(--line); }
+.gr-confused > div:last-child { border-bottom: none; }
+.gr-rank { width: 20px; height: 20px; border-radius: 6px; background: var(--brand-soft); color: var(--brand-ink); font-size: 10px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+.gr-confused strong { font-size: 12px; color: var(--ink); flex: 1; }
+.gr-confused span { font-size: 11px; color: var(--muted); }
+.gr-equiv { background: var(--brand-soft); border-radius: 10px; padding: 10px 12px; }
+.gr-equiv strong { font-size: 26px; color: var(--brand-ink); font-variant-numeric: tabular-nums; }
+.gr-equiv span { font-size: 12px; color: var(--ink-2); margin-left: 6px; }
+.gr-equiv p { margin: 5px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.65; }
+.gr-advice { margin-top: 9px; border-left: 3px solid var(--brand); padding: 4px 0 4px 10px; }
+.gr-advice strong { font-size: 12px; color: var(--brand-ink); }
+.gr-advice p { margin: 3px 0 0; font-size: 11.5px; color: var(--ink-2); line-height: 1.7; }
+.gr-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.gr-empty { text-align: center; padding: 28px 18px; }
+.gr-empty-leaf { width: 76px; height: 76px; margin: 0 auto 10px; }
+.gr-empty-leaf svg { width: 100%; height: 100%; }
+.gr-empty h3 { font-size: 17px; margin: 0 0 8px; color: var(--ink); }
+.gr-empty p { font-size: 12.5px; color: var(--muted); max-width: 520px; margin: 0 auto 14px; line-height: 1.8; }
+.gr-empty-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+
+@media (max-width: 980px) {
+  .cx-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .gx-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .gr-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  .cx-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gx-summary { grid-template-columns: minmax(0, 1fr); }
+  .gx-summary-main { border-right: none; border-bottom: 1px dashed var(--line); padding: 0 0 10px; }
+  .gx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gr-grid, .jn-outcomes { grid-template-columns: minmax(0, 1fr); }
+  .jn-track { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .gr-hero-mark { width: 52px; height: 52px; font-size: 18px; }
+}
+
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <!-- 纯内联 SVG 插画：太阳、层叠山丘与叶片，营造森林光合的自然氛围 -->
+  <svg class="hero-art" viewBox="0 0 640 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="sunG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fff0c2" stop-opacity=".95"/>
+        <stop offset="1" stop-color="#ffd06b" stop-opacity=".55"/>
+      </linearGradient>
+    </defs>
+    <circle cx="470" cy="152" r="40" fill="url(#sunG)"/>
+    <circle cx="470" cy="152" r="56" fill="none" stroke="#ffffff" stroke-opacity=".16" stroke-width="2"/>
+    <circle cx="470" cy="152" r="74" fill="none" stroke="#ffffff" stroke-opacity=".09" stroke-width="2"/>
+    <path d="M0 214 Q130 150 258 202 T512 186 T640 202 L640 300 L0 300 Z" fill="#ffffff" fill-opacity=".06"/>
+    <path d="M0 240 Q150 180 300 228 T640 216 L640 300 L0 300 Z" fill="#ffffff" fill-opacity=".09"/>
+    <path d="M0 266 Q180 222 360 258 T640 246 L640 300 L0 300 Z" fill="#ffffff" fill-opacity=".13"/>
+    <g transform="translate(96 96) rotate(-16)">
+      <path d="M6 158 C6 62 66 8 158 8 C158 102 106 158 6 158 Z" fill="#ffffff" fill-opacity=".15"/>
+      <path d="M6 158 C58 108 108 58 158 8" stroke="#ffffff" stroke-opacity=".38" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M60 104 L44 70 M96 68 L84 36 M120 46 L112 20" stroke="#ffffff" stroke-opacity=".24" stroke-width="2" fill="none" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(300 152) rotate(24) scale(.42)">
+      <path d="M6 158 C6 62 66 8 158 8 C158 102 106 158 6 158 Z" fill="#ffffff" fill-opacity=".18"/>
+    </g>
+    <circle cx="230" cy="150" r="4" fill="#ffffff" fill-opacity=".35"/>
+    <circle cx="360" cy="138" r="3" fill="#ffffff" fill-opacity=".30"/>
+    <circle cx="410" cy="196" r="3.5" fill="#ffffff" fill-opacity=".25"/>
+    <circle cx="170" cy="162" r="2.5" fill="#ffffff" fill-opacity=".30"/>
+  </svg>
+
+  <div class="hero-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32"><path d="M5 27C5 14 13 5 28 5c0 15-8 23-21 23-1 0-2-1-2-1Z" fill="#2e9e63"/><path d="M5 27C11 19 17 13 25 8" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>
+      </span>
+      <div class="brand-text">
+        <span class="brand-kicker">GREEN SORT · 让每一次投放都有意义</span>
+        <h1>绿投 <span class="sep">·</span> 智能垃圾分类助手</h1>
+        <p class="lead">在浏览器里把「这是什么」变成「该怎么投」。图片不上传、无需账号，识别与判断都在本机完成。</p>
+      </div>
+    </div>
+    <div class="hero-side">
+      <span class="hero-chip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 4 13C4 7 9 3 21 3c0 12-4 17-10 17Z"/><path d="M4 21c3-6 7-10 13-14"/></svg>
+        本地运行 · 数据不上传
+      </span>
+      <span id="modeBadge" class="mode-badge">正在准备</span>
+      <span class="mode-note" id="modeNote">演示模式已就绪</span>
+    </div>
+  </div>
+
+  <svg class="hero-wave" viewBox="0 0 1440 58" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 30 Q180 58 360 34 T720 32 T1080 38 T1440 26 L1440 58 L0 58 Z"/>
+  </svg>
+</header>
+
+<div class="wrap">
+
+<div class="boot-banner" id="bootBanner">正在初始化…若这条提示一直不消失，说明当前环境没有执行页面脚本（浏览器版本过旧、禁用了 JavaScript，或预览面板未执行脚本），请改用 <b>Microsoft Edge</b> 或 <b>Chrome</b> 直接双击打开 <code>index.html</code>（自包含单文件，无需联网与服务器）。</div>
+<div class="notice" id="notice" hidden></div>
+
+<div class="eco-strip">
+  <span class="eco-strip-title">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#17643a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 4 13C4 7 9 3 21 3c0 12-4 17-10 17Z"/><path d="M4 21c3-6 7-10 13-14"/></svg>
+    四分类速览
+  </span>
+  <span class="eco-chip" style="--c:#2563eb"><i></i>可回收物 <b>蓝桶</b></span>
+  <span class="eco-chip" style="--c:#dc2626"><i></i>有害垃圾 <b>红桶</b></span>
+  <span class="eco-chip" style="--c:#16a34a"><i></i>厨余垃圾 <b>绿桶</b></span>
+  <span class="eco-chip" style="--c:#64748b"><i></i>其他垃圾 <b>灰桶</b></span>
+  <a class="eco-link" href="#cxSection" data-cx-jump="gallery">垃圾图鉴</a>
+  <a class="eco-link" href="#cxSection" data-cx-jump="journey">生命旅程</a>
+  <a class="eco-link" href="#cxSection" data-cx-jump="encyclopedia">分类百科</a>
+  <a class="eco-link" href="#cxSection" data-cx-jump="traps">易错对照</a>
+  <a class="eco-link" href="#cxSection" data-cx-jump="quiz">分类测验</a>
+  <a class="eco-link" href="#cxSection" data-cx-jump="facts">冷知识</a>
+  <a class="eco-link" href="#cxSection" data-cx-jump="scenes">场景速查</a>
+  <a class="eco-link" href="#growthSection">成长报告 ↓</a>
+  <a class="eco-link" href="#evalSection">AI 实验评测 ↓</a>
+</div>
+
+<main class="layout">
+
+  <!-- 左列：输入与结果 -->
+  <section class="col-main">
+
+    <div class="card">
+      <div class="card-head">
+        <h2><span class="step-num">1</span>选择待分类的物品</h2>
+        <span class="hint">三种输入方式，任意一种都能走通完整流程</span>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="image" role="tab">拍照 / 上传</button>
+        <button class="tab" data-tab="manual" role="tab">手动查询</button>
+        <button class="tab" data-tab="demo" role="tab">演示样例</button>
+      </div>
+
+      <div class="tab-panel" id="panel-image">
+        <div class="input-row">
+          <button type="button" class="btn btn-primary" id="fileLabel">选择图片</button>
+          <input type="file" id="fileInput" accept="image/*" hidden>
+          <button class="btn" id="cameraBtn" title="需先启用实时识别；摄像头还要求 HTTPS 或 localhost">开启摄像头</button>
+          <button class="btn" id="captureBtn" disabled>拍照识别</button>
+        </div>
+        <p class="cam-hint" id="camHint">摄像头需先点「2 · 识别设置 → 启用实时识别」，且浏览器要求 HTTPS 或 localhost（用 <code>file://</code> 直接打开时不可用）。</p>
+        <div class="dropzone" id="dropzone">
+          <svg class="dz-icon" viewBox="0 0 24 24" fill="none" stroke="#2e9e63" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          也可以把图片拖到这里，或按 Ctrl+V 粘贴
+        </div>
+        <div class="stage">
+          <video id="video" autoplay playsinline muted hidden></video>
+          <canvas id="canvas" hidden></canvas>
+          <div class="stage-empty" id="stageEmpty">
+            <div class="stage-leaf" aria-hidden="true">
+              <svg viewBox="0 0 32 32"><path d="M5 27C5 14 13 5 28 5c0 15-8 23-21 23-1 0-2-1-2-1Z" fill="#2e9e63" fill-opacity=".22"/><path d="M5 27C11 19 17 13 25 8" stroke="#1b7b47" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>
+            </div>
+            <p>还没有图片</p>
+            <p class="sub">上传一张待丢弃物品的照片，识别框会直接画在图上</p>
+          </div>
+        </div>
+        <p class="stage-caption" id="stageCaption">摄像头与图片均在本机处理，不会上传到任何服务器。</p>
+      </div>
+
+      <div class="tab-panel" id="panel-manual" hidden>
+        <div class="input-row">
+          <input type="text" id="manualInput" class="text-input" placeholder="例如：塑料瓶、香蕉皮、废电池、用过的纸巾" autocomplete="off">
+          <button class="btn btn-primary" id="manualBtn">查询分类</button>
+        </div>
+        <div class="quick-tags" id="quickTags"></div>
+      </div>
+
+      <div class="tab-panel" id="panel-demo" hidden>
+        <p class="panel-note">演示样例不依赖模型，可直接完整体验识别、投放指南、纠错与统计，也方便截图用于报告。</p>
+        <div class="demo-grid" id="demoGrid"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2><span class="step-num">2</span>识别设置</h2>
+        <span class="hint">置信度低于阈值时进入「低置信度」状态</span>
+      </div>
+      <div class="threshold-row">
+        <label for="threshold">置信度阈值</label>
+        <input type="range" id="threshold" min="0.10" max="0.95" step="0.05" value="0.60">
+        <output id="thresholdValue">0.60</output>
+      </div>
+      <div class="model-row">
+        <label class="check"><input type="checkbox" id="compareMode"> 同时用 MobileNet 做一次对比</label>
+        <span class="hint" id="modelInfo">主模型：COCO-SSD（可框出多个目标）</span>
+      </div>
+      <div class="model-control">
+        <div class="model-status" id="modelStatus">当前为演示模式：不发起任何网络请求，手动查询与演示样例可完整使用。</div>
+        <div class="model-actions">
+          <button class="btn btn-small" id="enableModelBtn">启用实时识别</button>
+          <button class="btn btn-small" id="cancelLoadBtn" hidden>停止加载</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card result-card" id="resultCard">
+      <div class="card-head">
+        <h2><span class="step-num">3</span>分类结果</h2>
+        <button class="btn btn-small" id="resetBtn">重新识别</button>
+      </div>
+      <div id="resultEmpty" class="result-empty">完成一次识别后，这里会显示分类、投放要点与常见误区。</div>
+      <div id="resultBody" hidden></div>
+    </div>
+
+  </section>
+
+  <!-- 右列：状态机与统计 -->
+  <aside class="col-side">
+
+    <div class="card">
+      <div class="card-head"><h2>流程状态机</h2><span class="hint">当前状态与最近的转移</span></div>
+      <div class="state-box">
+        <span class="state-label">当前状态</span>
+        <strong id="stateName">待机 / 取景</strong>
+        <p id="stateUi">可以拍照、上传图片或手动查询</p>
+      </div>
+      <div class="log-wrap"><div id="stateLog" class="state-log"></div></div>
+      <p class="tiny">非法事件会被直接忽略，避免模型未就绪或结果迟到造成的界面错乱。</p>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>分类统计</h2><button class="btn btn-small" id="exportBtn">导出 CSV</button></div>
+      <div class="metrics">
+        <div class="metric"><span>累计识别</span><strong id="metricTotal">0</strong></div>
+        <div class="metric"><span>平均置信度</span><strong id="metricConf">—</strong></div>
+        <div class="metric"><span>人工纠错</span><strong id="metricFix">0</strong></div>
+        <div class="metric"><span>估算减排</span><strong id="metricCo2">0 kg</strong></div>
+      </div>
+      <div class="chart-block">
+        <h3>四分类占比</h3>
+        <div id="catBars" class="cat-bars"></div>
+      </div>
+      <div class="chart-block">
+        <h3>近 7 天识别次数</h3>
+        <div id="weekBars" class="week-bars"></div>
+      </div>
+      <p class="tiny">减排量为科普估算示意值，仅用于展示正确分类的环境收益，不作核算依据。</p>
+    </div>
+
+  </aside>
+</main>
+
+<section class="card cx" id="cxSection">
+  <div class="card-head">
+    <h2><span class="cx-badge" aria-hidden="true">
+      <svg viewBox="0 0 32 32"><path d="M5 27C5 14 13 5 28 5c0 15-8 23-21 23-1 0-2-1-2-1Z" fill="#2e9e63" fill-opacity=".22"/><path d="M5 27C11 19 17 13 25 8" stroke="#1b7b47" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>
+    </span>分类知识馆</h2>
+    <span class="hint">能查 · 能读 · 能玩 · 能收集 —— 把「到底该怎么投」讲透</span>
+  </div>
+
+  <div class="cx-stats" id="cxStats"></div>
+
+  <div class="cx-tabs" id="cxTabs" role="tablist">
+    <button class="cx-tab active" data-cx-tab="encyclopedia" role="tab" aria-selected="true">分类百科</button>
+    <button class="cx-tab" data-cx-tab="gallery" role="tab" aria-selected="false">垃圾图鉴</button>
+    <button class="cx-tab" data-cx-tab="journey" role="tab" aria-selected="false">生命旅程</button>
+    <button class="cx-tab" data-cx-tab="traps" role="tab" aria-selected="false">易错对照</button>
+    <button class="cx-tab" data-cx-tab="quiz" role="tab" aria-selected="false">分类小测验</button>
+    <button class="cx-tab" data-cx-tab="facts" role="tab" aria-selected="false">环保冷知识</button>
+    <button class="cx-tab" data-cx-tab="scenes" role="tab" aria-selected="false">场景速查</button>
+  </div>
+
+  <div class="cx-panels">
+    <section class="cx-panel" id="cx-encyclopedia">
+      <div class="cx-tools">
+        <input type="search" id="cxSearch" class="text-input" placeholder="搜索物品，例如：电池、纸巾、奶茶杯、大骨棒…" autocomplete="off">
+        <div class="cx-filters" id="cxFilters"></div>
+      </div>
+      <p class="cx-count" id="cxCount"></p>
+      <div class="cx-grid" id="cxGrid"></div>
+      <p class="tiny">点开任意条目可查看「怎么投 / 为什么 / 容易错」三段说明，同时点亮对应图鉴。分类细则为通用科普整理，各地管理条例可能存在差异，请以当地规定为准。</p>
+    </section>
+    <section class="cx-panel" id="cx-gallery" hidden></section>
+    <section class="cx-panel" id="cx-journey" hidden></section>
+    <section class="cx-panel" id="cx-traps" hidden></section>
+    <section class="cx-panel" id="cx-quiz" hidden></section>
+    <section class="cx-panel" id="cx-facts" hidden></section>
+    <section class="cx-panel" id="cx-scenes" hidden></section>
+  </div>
+</section>
+
+<section class="card growth" id="growthSection">
+  <div class="card-head">
+    <h2><span class="cx-badge" aria-hidden="true">
+      <svg viewBox="0 0 32 32"><path d="M5 27C5 14 13 5 28 5c0 15-8 23-21 23-1 0-2-1-2-1Z" fill="#2e9e63" fill-opacity=".22"/><path d="M5 27C11 19 17 13 25 8" stroke="#1b7b47" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>
+    </span>我的分类成长报告</h2>
+    <span class="hint">只读取本机记录 · 不上传 · 不编造数据</span>
+  </div>
+  <div id="growthBody"></div>
+</section>
+
+<section class="card eval" id="evalSection">
+  <div class="card-head">
+    <h2><span class="step-num">4</span>AI 实验与评测</h2>
+    <span class="hint">把模型的判断过程摊开来看 · 数据全部来自本机记录</span>
+  </div>
+  <div class="eval-source" id="evalSource"></div>
+  <div class="eval-toolbar">
+    <button class="btn btn-small" id="evalDemoBtn">载入模拟样本预览方法</button>
+    <button class="btn btn-small" id="evalRealBtn" hidden>返回真实数据</button>
+    <button class="btn btn-small" id="evalRefreshBtn">刷新数据</button>
+  </div>
+
+  <div class="eval-grid">
+    <div class="eval-block">
+      <h3>① 决策链路：AI 到底看到了什么</h3>
+      <div id="evalChain"></div>
+    </div>
+
+    <div class="eval-block">
+      <h3>② 置信度阈值实验</h3>
+      <div class="eval-threshold-row">
+        <label for="evalThreshold">实验阈值</label>
+        <input type="range" id="evalThreshold" min="0.05" max="0.95" step="0.05" value="0.60">
+        <output id="evalThresholdValue">0.60</output>
+      </div>
+      <div id="evalCurve"></div>
+      <div class="eval-metrics" id="evalMetrics"></div>
+      <p class="tiny">此滑块只做实验，不会改动「2 · 识别设置」里的实际阈值。曲线基于已有样本逐点重算，可观察提高阈值后接受率与纠错率如何变化。</p>
+    </div>
+
+    <div class="eval-block">
+      <h3>③ 双模型对比</h3>
+      <div id="evalCompare"></div>
+    </div>
+
+    <div class="eval-block">
+      <h3>④ 人工纠错流向</h3>
+      <div id="evalFlow"></div>
+    </div>
+
+    <div class="eval-block eval-wide">
+      <h3>⑤ 状态机交互演示（独立实例，不影响上方实际识别流程）</h3>
+      <div id="evalMachine"></div>
+    </div>
+  </div>
+</section>
+
+<section class="card about">
+  <details>
+    <summary>使用说明、部署方式与 AI 协作声明</summary>
+    <div class="about-body">
+      <h3>本地运行</h3>
+      <p>发布版 <code>index.html</code> 是<strong>自包含单文件</strong>：样式与五个脚本已全部内联，不依赖 <code>assets/</code>、<code>js/</code> 目录，也不需要任何本地服务器，直接双击即可完整运行（演示模式零网络请求）。源码按模块保存在 <code>assets/style.css</code> 与 <code>js/</code> 下，改动后执行 <code>python build.py</code> 即可重新生成发布版。</p>
+      <p>若需要使用摄像头或真实模型识别（浏览器要求 HTTPS 或 localhost），在项目目录执行 <code>python -m http.server 8000</code>，访问 <code>http://localhost:8000</code> —— 注意是 <strong>http</strong> 而不是 https。</p>
+      <h3>部署到 GitHub Pages</h3>
+      <p>把整个 <code>eco-sort</code> 目录推送到 GitHub 仓库，在仓库 Settings → Pages 中选择分支与根目录 <code>/(root)</code>，保存后访问 <code>https://用户名.github.io/仓库名/</code>。由于 <code>index.html</code> 已自包含，即使只上传这一个文件也能正常打开；<code>assets/</code>、<code>js/</code>、<code>build.py</code> 与模板作为源码和构建脚本一并提交。</p>
+      <h3>模型与离线说明</h3>
+      <p>页面默认处于演示模式，<strong>不会主动发起任何网络请求</strong>，因此打开即流畅可用。如需真实识别，点击「2 · 识别设置」里的「启用实时识别」才会从 CDN 按需加载 TensorFlow.js 与 COCO-SSD（首次需联网，约 6 MB 权重）；加载过程中随时可点「停止加载」，组件加载、权重下载、图像推理每一步都有超时保护，任一步卡住都会自动回到演示模式，不会把页面锁死。演示模式下手动查询、演示样例、投放知识库、纠错与统计全部照常可用。所有识别在本地浏览器内完成，图片与记录只保存在本机 localStorage，不上传服务器。</p>
+      <h3>数据与分类依据</h3>
+      <p>四分类体系参照 GB/T 19095《生活垃圾分类标志》，投放细则为通用科普整理，各地管理条例可能不同，请以当地规定为准。识别知识库共 <span id="aboutItemCount">—</span> 条生活垃圾条目、<span id="aboutCocoCount">—</span> 条视觉类别映射；「分类知识馆」另收录 64 条可检索的分类知识、16 组易错对照、12 道互动测验、8 条环保数据、5 个场景速查、64 枚可收集垃圾图鉴与 6 段物品生命旅程；「我的分类成长报告」只读本机识别记录生成，不上传任何数据、不编造记录。以上内容全部离线内置，仅用于科普与学习，不参与识别推理。「AI 实验与评测」的所有指标由本机真实识别记录实时计算；浏览器端没有标注测试集，因此不提供准确率、召回率与混淆矩阵，纠错率明确标注为用户反馈的近似真值。演示样例的模拟输出单独标注，不计入实验统计。</p>
+      <h3>AI 协作与本人工作</h3>
+      <p>AI 辅助完成了页面骨架、状态机转移表、图表绘制与部分样式代码；本人完成了分类知识库的整理与校对、物体到四分类的映射规则、状态划分与边界处理、纠错闭环的设计，以及各版本之间的取舍判断。完整交互记录作为附件另行提交。</p>
+    </div>
+  </details>
+</section>
+
+<footer class="footer">
+  <span>绿投 · 智能垃圾分类助手</span>
+  <span>《人工智能基础与应用》课程大作业 · 纯前端作品</span>
+</footer>
+
+</div>
+
+<!-- 人工校正 -->
+<div class="modal-mask" id="correctModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <button class="modal-close" id="closeCorrect" type="button" aria-label="关闭对话框">×</button>
+    <h2 id="modalTitle">这个物品应该投哪一类？</h2>
+    <p class="modal-note" id="modalNote"></p>
+    <div class="cat-options" id="catOptions"></div>
+    <div class="modal-actions">
+      <button class="btn" id="cancelCorrect">取消</button>
+      <button class="btn btn-primary" id="saveCorrect">保存并记住</button>
+    </div>
+    <p class="tiny">保存后，本物品在本机的分类结果会被覆盖，下次识别到同一物体时直接采用你的判断。</p>
+  </div>
+</div>
+
+<script>
+/* 兼容性探针：故意只用 ES5 语法。即使后面的主脚本因浏览器过旧而整体不执行，
+   这段也能跑起来，把「为什么卡住」直接写在页面上，而不是留下一个静止的骨架。 */
+(function () {
+  var supported = true;
+  try {
+    new Function('return (async function () { return Promise.resolve().finally(function () {}); });');
+  } catch (e) { supported = false; }
+  if (!supported) {
+    var b = document.getElementById('bootBanner');
+    if (b) {
+      b.className = 'boot-banner error';
+      b.innerHTML = '当前浏览器版本过旧，不支持本页所需的 JavaScript 语法（async / await、Promise.finally），主脚本无法执行，所以页面看起来卡住。请改用 <b>Microsoft Edge</b> 或 <b>Chrome</b> 打开：右键 <code>index.html</code> → 打开方式 → Edge，或直接把文件拖进 Edge 窗口。';
+    }
+  }
+})();
+</script>
+<script>
+/* ===== js/data.js ===== */
+/* 垃圾分类知识库
+ * 分类依据：GB/T 19095《生活垃圾分类标志》四分类体系
+ * 说明：投放细则为通用科普整理，各地管理条例可能存在差异，以当地规定为准。
+ * COCO_MAP / MOBILENET_RULES 负责把视觉模型的输出映射到生活垃圾条目。
+ */
+window.ECO_DATA = (function () {
+  'use strict';
+
+  const CATEGORIES = {
+    recyclable: {
+      id: 'recyclable', name: '可回收物', color: '#2563eb', tint: '#eff6ff', badge: '蓝',
+      summary: '适宜回收利用和资源化处理的废弃物',
+      rules: ['保持清洁干燥，避免被油污污染', '清空容器残留物，压扁可节省空间', '玻璃、利器请妥善包裹后投放'],
+      examples: ['塑料饮料瓶', '快递纸箱', '旧书报', '金属易拉罐', '旧衣物', '废旧小家电']
+    },
+    hazardous: {
+      id: 'hazardous', name: '有害垃圾', color: '#dc2626', tint: '#fef2f2', badge: '红',
+      summary: '对人体健康或自然环境造成直接或潜在危害，需要特殊安全处理',
+      rules: ['轻放，避免破损泄漏', '带包装整体投放，不要拆解', '过期药品连带包装一并投放'],
+      examples: ['废电池', '废灯管', '过期药品', '油漆桶', '杀虫剂罐']
+    },
+    kitchen: {
+      id: 'kitchen', name: '厨余垃圾', color: '#16a34a', tint: '#f0fdf4', badge: '绿',
+      summary: '易腐烂的生物质生活废弃物，也称湿垃圾',
+      rules: ['去除塑料袋、保鲜膜等非生物质包装', '大块骨头、贝壳类通常归入其他垃圾', '带汤汁的先沥干再投放'],
+      examples: ['果皮', '菜叶', '剩饭剩菜', '茶叶渣', '盆栽落叶']
+    },
+    other: {
+      id: 'other', name: '其他垃圾', color: '#64748b', tint: '#f8fafc', badge: '灰',
+      summary: '难以归类的生活废弃物，也称干垃圾，通常焚烧或填埋处理',
+      rules: ['污染严重的纸张、一次性用品归入此类', '破碎陶瓷、陶瓷餐具不可回收', '尽量沥干水分后投放'],
+      examples: ['用过的纸巾', '一次性纸杯', '陶瓷碎片', '牙刷', '烟头']
+    }
+  };
+
+  /* 生活垃圾条目：名称 -> 分类与投放知识 */
+  const ITEMS = {
+    '塑料饮料瓶': { cat: 'recyclable', tip: '倒空残液、取下瓶盖、踩扁后投入蓝色桶', myth: '瓶盖与瓶身多为不同塑料，条件允许时分开投放；标签纸无需撕掉', co2: 0.06 },
+    '玻璃酒瓶': { cat: 'recyclable', tip: '清空后整体投放，避免打碎', myth: '只有完整玻璃瓶属于可回收；碎玻璃要包裹后投其他垃圾', co2: 0.09 },
+    '易拉罐': { cat: 'recyclable', tip: '倒空、压扁，投入蓝色桶', myth: '铝罐与铁罐都可回收，不必自行区分材质', co2: 0.08 },
+    '快递纸箱': { cat: 'recyclable', tip: '拆平、去掉胶带和面单，叠放投入蓝色桶', myth: '被油污浸透的纸箱失去回收价值，应投其他垃圾', co2: 0.12 },
+    '旧书报': { cat: 'recyclable', tip: '捆扎整齐、保持干燥后投放', myth: '塑封封面、覆膜纸属于复合材料，请取下后分开投放', co2: 0.10 },
+    '旧衣物': { cat: 'recyclable', tip: '洗净晾干，投入旧衣回收箱或预约上门', myth: '严重破损、发霉的织物不再可回收，应投其他垃圾', co2: 0.35 },
+    '废旧小家电': { cat: 'recyclable', tip: '交至电子废弃物回收点，不要拆下电池随意丢弃', myth: '含电池的电子产品若整机丢弃，电池部分应单独按有害垃圾处理', co2: 1.20 },
+    '金属餐具': { cat: 'recyclable', tip: '清洗后投入蓝色桶', myth: '一次性塑料刀叉不属于此类，应投其他垃圾', co2: 0.05 },
+
+    '废电池': { cat: 'hazardous', tip: '保持完整，投入红色有害垃圾桶或专用回收箱', myth: '普通碱性干电池在部分城市已可随其他垃圾投放，但充电电池、纽扣电池必须单独回收', co2: 0.04 },
+    '废灯管': { cat: 'hazardous', tip: '用原包装包好，整根投放，避免破碎', myth: '含汞荧光灯管破碎后需通风处理，切勿用吸尘器清理', co2: 0.03 },
+    '过期药品': { cat: 'hazardous', tip: '连同原包装投入红色桶，不要拆散药片', myth: '不要冲入下水道，药物残留会进入水体', co2: 0.02 },
+    '杀虫剂罐': { cat: 'hazardous', tip: '确认排空后整体投放，勿穿刺或焚烧', myth: '压力罐即使空了也属有害垃圾', co2: 0.03 },
+
+    '香蕉皮': { cat: 'kitchen', tip: '投入绿色桶，去掉外面套的塑料袋', myth: '塑料袋不属于厨余，需单独投其他垃圾', co2: 0.02 },
+    '苹果核': { cat: 'kitchen', tip: '直接投入绿色桶', myth: '果核虽小但可堆肥，不要混进其他垃圾', co2: 0.02 },
+    '橙皮': { cat: 'kitchen', tip: '投入绿色桶，可沥干水分', myth: '柑橘皮可堆肥，不属于其他垃圾', co2: 0.02 },
+    '菜叶': { cat: 'kitchen', tip: '择净、沥干后投入绿色桶', myth: '包菜的塑料保鲜膜要先取下', co2: 0.03 },
+    '剩饭剩菜': { cat: 'kitchen', tip: '沥干汤汁后投放，包装盒单独处理', myth: '外卖餐盒即使沾了油，也应清洗后按材质投放，不是厨余', co2: 0.05 },
+    '面包糕点': { cat: 'kitchen', tip: '去掉塑料包装后投入绿色桶', myth: '含大量油脂的糕点仍属厨余，可堆肥处理', co2: 0.03 },
+    '盆栽落叶': { cat: 'kitchen', tip: '落叶、残花投入绿色桶', myth: '花盆、塑料托盘不属于厨余', co2: 0.02 },
+
+    '用过的纸巾': { cat: 'other', tip: '投入灰色桶', myth: '被污染的纸纤维无法再生，用过的纸巾不是可回收物', co2: 0.01 },
+    '一次性纸杯': { cat: 'other', tip: '倒空后投入灰色桶', myth: '内壁覆膜导致纸塑难以分离，通常不按可回收物处理', co2: 0.01 },
+    '陶瓷碎片': { cat: 'other', tip: '用纸包好、标注后投入灰色桶', myth: '陶瓷与玻璃瓶回收工艺不同，碎陶瓷不可回收', co2: 0.01 },
+    '玻璃杯': { cat: 'other', tip: '破碎后包裹投放，完整杯具可考虑捐赠', myth: '玻璃酒瓶可回收，但耐热玻璃杯、陶瓷杯一般归其他垃圾', co2: 0.01 },
+    '牙刷': { cat: 'other', tip: '投入灰色桶', myth: '复合材质难以拆解，不按可回收物投放', co2: 0.01 },
+    '一次性餐具': { cat: 'other', tip: '倒掉残渣后投入灰色桶', myth: '沾油污的塑料餐盒清洗后可投可回收物，未清洗的归其他垃圾', co2: 0.01 },
+    '烟头': { cat: 'other', tip: '完全熄灭后投入灰色桶', myth: '滤嘴含醋酸纤维，不可降解，也不属于有害垃圾', co2: 0.01 },
+    '陶瓷碗': { cat: 'other', tip: '破碎后包裹投放', myth: '陶瓷餐具与玻璃瓶不同，不进入玻璃回收流程', co2: 0.01 },
+    '大件家具': { cat: 'recyclable', tip: '预约大件垃圾上门回收或送至指定堆放点，不要占用普通垃圾桶', myth: '沙发、床垫需拆解后按材质回收，不可整件塞进蓝色桶', co2: 2.50 },
+    '破损雨伞': { cat: 'other', tip: '投入灰色桶，伞骨尖端请包好', myth: '伞布、金属伞骨、塑料把手是复合材质，一般不进入可回收流程', co2: 0.01 }
+  };
+
+  /* COCO-SSD 的 80 个类别 -> 生活垃圾条目。未列出的类别视为非垃圾物体。 */
+  const COCO_MAP = {
+    'bottle': '塑料饮料瓶',
+    'wine glass': '玻璃酒瓶',
+    'cup': '一次性纸杯',
+    'fork': '金属餐具', 'knife': '金属餐具', 'spoon': '金属餐具',
+    'bowl': '陶瓷碗',
+    'banana': '香蕉皮', 'apple': '苹果核', 'orange': '橙皮',
+    'broccoli': '菜叶', 'carrot': '菜叶',
+    'sandwich': '剩饭剩菜', 'hot dog': '剩饭剩菜', 'pizza': '剩饭剩菜',
+    'donut': '面包糕点', 'cake': '面包糕点',
+    'book': '旧书报',
+    'cell phone': '废旧小家电', 'laptop': '废旧小家电', 'tv': '废旧小家电',
+    'keyboard': '废旧小家电', 'mouse': '废旧小家电', 'remote': '废旧小家电',
+    'microwave': '废旧小家电', 'oven': '废旧小家电', 'toaster': '废旧小家电',
+    'refrigerator': '废旧小家电', 'sink': '废旧小家电', 'clock': '废旧小家电',
+    'hair drier': '废旧小家电',
+    'toothbrush': '牙刷',
+    'scissors': '金属餐具',
+    'backpack': '旧衣物', 'handbag': '旧衣物', 'tie': '旧衣物', 'suitcase': '旧衣物',
+    'umbrella': '破损雨伞', 'teddy bear': '旧衣物',
+    'potted plant': '盆栽落叶',
+    'chair': '大件家具', 'couch': '大件家具', 'bed': '大件家具', 'dining table': '大件家具',
+    'vase': '陶瓷碎片'
+  };
+
+  /* MobileNet(ImageNet 1000 类) 的类名是英文短语，用关键词规则做二次映射 */
+  const MOBILENET_RULES = [
+    { re: /water bottle|pop bottle|soda bottle|plastic bottle|beer bottle|wine bottle/i, item: '塑料饮料瓶' },
+    { re: /milk can|can opener|aluminum|tin can|soda can/i, item: '易拉罐' },
+    { re: /carton|cardboard|corrugated|packing box|shipping box/i, item: '快递纸箱' },
+    { re: /newspaper|comic book|book jacket|notebook|paper/i, item: '旧书报' },
+    { re: /banana/i, item: '香蕉皮' },
+    { re: /apple|granny smith/i, item: '苹果核' },
+    { re: /orange|lemon|tangerine/i, item: '橙皮' },
+    { re: /broccoli|cauliflower|cabbage|lettuce|spinach|carrot|cucumber/i, item: '菜叶' },
+    { re: /plate|hot dog|pizza|burrito|mashed potato|meat loaf/i, item: '剩饭剩菜' },
+    { re: /bread|bagel|pretzel|doughnut|cupcake|pastry/i, item: '面包糕点' },
+    { re: /battery|dry cell/i, item: '废电池' },
+    { re: /pill|medicine|tablet|capsule/i, item: '过期药品' },
+    { re: /lampshade|fluorescent|light bulb|bulb/i, item: '废灯管' },
+    { re: /coffee mug|mug|ceramic|teapot|vase/i, item: '玻璃杯' },
+    { re: /paper towel|tissue|napkin|handkerchief/i, item: '用过的纸巾' },
+    { re: /toothbrush/i, item: '牙刷' },
+    { re: /cellular telephone|cellular|mobile phone|laptop|notebook computer|desktop computer/i, item: '废旧小家电' },
+    { re: /jean|sweatshirt|jersey|coat|suit|shoe|sock/i, item: '旧衣物' },
+    { re: /ashtray|lighter|matchstick/i, item: '烟头' }
+  ];
+
+  /* 手动查询用的别名表 */
+  const ALIASES = {
+    '矿泉水瓶': '塑料饮料瓶', '饮料瓶': '塑料饮料瓶', '瓶子': '塑料饮料瓶', '塑料瓶': '塑料饮料瓶',
+    '啤酒瓶': '玻璃酒瓶', '玻璃瓶': '玻璃酒瓶', '酒瓶': '玻璃酒瓶',
+    '铝罐': '易拉罐', '可乐罐': '易拉罐', '罐头盒': '易拉罐',
+    '纸箱': '快递纸箱', '纸盒': '快递纸箱', '瓦楞纸': '快递纸箱', '快递盒': '快递纸箱',
+    '报纸': '旧书报', '书本': '旧书报', '杂志': '旧书报', '纸板': '旧书报',
+    '旧衣服': '旧衣物', '衣服': '旧衣物', '背包': '旧衣物',
+    '手机': '废旧小家电', '电脑': '废旧小家电', '电视': '废旧小家电', '键盘': '废旧小家电', '冰箱': '废旧小家电',
+    '电池': '废电池', '纽扣电池': '废电池', '锂电池': '废电池', '充电电池': '废电池',
+    '灯管': '废灯管', '荧光灯': '废灯管', '灯泡': '废灯管',
+    '药': '过期药品', '药品': '过期药品', '过期药': '过期药品',
+    '果皮': '香蕉皮', '香蕉': '香蕉皮', '苹果': '苹果核', '橘子皮': '橙皮', '橙子': '橙皮',
+    '菜帮': '菜叶', '青菜': '菜叶', '剩菜': '剩饭剩菜', '剩饭': '剩饭剩菜', '外卖': '剩饭剩菜',
+    '落叶': '盆栽落叶', '花盆': '盆栽落叶',
+    '纸巾': '用过的纸巾', '餐巾纸': '用过的纸巾', '卫生纸': '用过的纸巾',
+    '纸杯': '一次性纸杯', '咖啡杯': '一次性纸杯',
+    '碎玻璃': '陶瓷碎片', '碎陶瓷': '陶瓷碎片', '碗': '陶瓷碗', '瓷碗': '陶瓷碗',
+    '玻璃杯': '玻璃杯', '马克杯': '玻璃杯', '陶瓷杯': '玻璃杯',
+    '牙刷': '牙刷', '餐盒': '一次性餐具', '塑料餐具': '一次性餐具', '一次性筷子': '一次性餐具',
+    '烟头': '烟头', '烟蒂': '烟头',
+    '沙发': '大件家具', '床垫': '大件家具', '椅子': '大件家具', '桌子': '大件家具', '家具': '大件家具',
+    '雨伞': '破损雨伞', '伞': '破损雨伞'
+  };
+
+  function lookup(name) {
+    if (!name) return null;
+    const raw = String(name).trim();
+    if (ITEMS[raw]) return Object.assign({ name: raw }, ITEMS[raw]);
+    const alias = ALIASES[raw];
+    if (alias && ITEMS[alias]) return Object.assign({ name: alias }, ITEMS[alias]);
+    const hit = Object.keys(ITEMS).find(k => raw.includes(k) || k.includes(raw));
+    if (hit) return Object.assign({ name: hit }, ITEMS[hit]);
+    const aliasHit = Object.keys(ALIASES).find(k => raw.includes(k) || k.includes(raw));
+    if (aliasHit) {
+      const target = ALIASES[aliasHit];
+      return Object.assign({ name: target }, ITEMS[target]);
+    }
+    return null;
+  }
+
+  function fromCoco(className) {
+    const mapped = COCO_MAP[className];
+    return mapped ? lookup(mapped) : null;
+  }
+
+  function fromMobileNet(className) {
+    for (const rule of MOBILENET_RULES) {
+      if (rule.re.test(className)) return lookup(rule.item);
+    }
+    return null;
+  }
+
+  return {
+    CATEGORIES: CATEGORIES,
+    ITEMS: ITEMS,
+    COCO_MAP: COCO_MAP,
+    ALIASES: ALIASES,
+    lookup: lookup,
+    fromCoco: fromCoco,
+    fromMobileNet: fromMobileNet,
+    itemCount: Object.keys(ITEMS).length,
+    cocoCount: Object.keys(COCO_MAP).length
+  };
+})();
+
+
+/* ===== js/state-machine.js ===== */
+/* 应用流程状态机
+ * 只负责「当前处于哪一步 / 允许哪些事件 / 转移时通知界面」，
+ * 识别逻辑、存储、渲染都在 app.js，彼此不耦合。
+ */
+window.EcoMachine = (function () {
+  'use strict';
+
+  const STATES = {
+    BOOT:      { label: '加载模型', ui: '正在准备识别模型，输入区暂不可用' },
+    IDLE:      { label: '待机 / 取景', ui: '可以拍照、上传图片或手动查询' },
+    INFERRING: { label: '识别中', ui: '正在推理，输入已锁定，可取消' },
+    RESULT:    { label: '结果展示', ui: '展示分类结果与投放指南' },
+    LOW:       { label: '低置信度', ui: '模型没认准，建议手动查询或调整阈值' },
+    CORRECT:   { label: '人工校正', ui: '由你指定正确类别，结果会写入本地知识库' },
+    ERROR:     { label: '加载失败', ui: '模型不可用，已进入演示模式，功能仍可完整体验' }
+  };
+
+  const TRANSITIONS = {
+    BOOT:      { LOADED: 'IDLE', FAILED: 'ERROR' },
+    IDLE:      { SUBMIT: 'INFERRING' },
+    INFERRING: { DONE: 'RESULT', TIMEOUT: 'IDLE', CANCEL: 'IDLE' },
+    RESULT:    { CORRECT: 'CORRECT', AGAIN: 'IDLE' },
+    LOW:       { CORRECT: 'CORRECT', AGAIN: 'IDLE' },
+    CORRECT:   { SAVED: 'IDLE', AGAIN: 'IDLE' },
+    ERROR:     { AGAIN: 'BOOT' }
+  };
+
+  function create(options) {
+    const opts = options || {};
+    let state = 'BOOT';
+    let threshold = typeof opts.threshold === 'number' ? opts.threshold : 0.60;
+    let requestId = 0;
+    const history = [];
+    const listeners = [];
+
+    function emit(detail) {
+      listeners.forEach(fn => {
+        try { fn(detail); } catch (err) { console.error('[state-machine] listener error', err); }
+      });
+    }
+
+    function pushLog(from, ev, to, ok) {
+      history.unshift({
+        from: from, ev: ev, to: to, ok: ok,
+        time: new Date().toLocaleTimeString('zh-CN', { hour12: false })
+      });
+      if (history.length > 40) history.pop();
+    }
+
+    function can(ev) {
+      return !!(TRANSITIONS[state] && TRANSITIONS[state][ev]);
+    }
+
+    function send(ev, payload) {
+      const data = payload || {};
+      let next = TRANSITIONS[state] && TRANSITIONS[state][ev];
+
+      /* guard 条件：同一个 DONE 事件，置信度不足时改走 LOW */
+      if (ev === 'DONE' && next === 'RESULT' && typeof data.conf === 'number' &&
+          !isNaN(data.conf) && data.conf < threshold) {
+        next = 'LOW';
+      }
+
+      if (!next) {
+        pushLog(state, ev, null, false);
+        emit({ ok: false, from: state, ev: ev, to: state, state: state, data: data });
+        return false;
+      }
+
+      const from = state;
+      /* 提交新请求时递增编号，用于丢弃迟到的旧推理结果 */
+      if (ev === 'SUBMIT' || ev === 'TIMEOUT' || ev === 'CANCEL') requestId += 1;
+      state = next;
+      pushLog(from, ev, next, true);
+      emit({ ok: true, from: from, ev: ev, to: next, state: next, data: data });
+      return true;
+    }
+
+    return {
+      STATES: STATES,
+      TRANSITIONS: TRANSITIONS,
+      get state() { return state; },
+      get threshold() { return threshold; },
+      get requestId() { return requestId; },
+      get history() { return history.slice(); },
+      setThreshold: function (v) { threshold = v; },
+      subscribe: function (fn) { listeners.push(fn); return function () {
+        const i = listeners.indexOf(fn);
+        if (i >= 0) listeners.splice(i, 1);
+      }; },
+      can: can,
+      send: send
+    };
+  }
+
+  return { create: create, STATES: STATES, TRANSITIONS: TRANSITIONS };
+})();
+
+
+/* ===== js/eval.js ===== */
+/* AI 实验评测 —— 纯计算层，不依赖 DOM、网络与存储。
+ * 原则：所有指标都由「本机真实识别记录」实时推导，模块内不预置任何准确率数字。
+ * 词表口径（刻意避开没有真值时不能算的指标）：
+ *   接受率 = 置信度 >= 阈值的样本占比（客观可算）
+ *   纠错率 = 被接受样本中，用户后来手动改判分类的占比（以用户反馈近似真值）
+ *   不提供「准确率 / 召回率 / 混淆矩阵」：浏览器端没有人工标注的测试集真值，
+ *   把它们算出来就是编造数据。纠错流向只统计确实被用户改判过的样本。
+ */
+window.EcoEval = (function () {
+  'use strict';
+
+  const CATS = ['recyclable', 'hazardous', 'kitchen', 'other'];
+  const CAT_NAMES = {
+    recyclable: '可回收物', hazardous: '有害垃圾', kitchen: '厨余垃圾', other: '其他垃圾'
+  };
+
+  /* 只有 COCO-SSD / MobileNet 的真实推理计入实验样本 */
+  function isReal(s) {
+    if (!s) return false;
+    const m = s.model || s.source;
+    return m === 'coco-ssd' || m === 'mobilenet';
+  }
+
+  function realSamples(samples) {
+    return (samples || []).filter(isReal);
+  }
+
+  function avg(list, key) {
+    return list.length ? list.reduce(function (a, s) { return a + (s[key] || 0); }, 0) / list.length : 0;
+  }
+
+  function summary(samples) {
+    const list = samples || [];
+    const real = realSamples(list);
+    const withMs = real.filter(function (s) { return typeof s.ms === 'number' && s.ms > 0; });
+    return {
+      total: list.length,
+      real: real.length,
+      demo: list.length - real.length,
+      avgConf: avg(real, 'conf'),
+      avgMs: withMs.length ? Math.round(avg(withMs, 'ms')) : 0,
+      fixed: real.filter(function (s) { return s.fixed; }).length
+    };
+  }
+
+  function measure(list, t) {
+    const accepted = list.filter(function (s) { return (s.conf || 0) >= t; });
+    const fixed = accepted.filter(function (s) { return s.fixed; }).length;
+    return {
+      t: t, n: list.length,
+      accepted: accepted.length,
+      rejected: list.length - accepted.length,
+      acceptRate: list.length ? accepted.length / list.length : 0,
+      fixRate: accepted.length ? fixed / accepted.length : 0,
+      avgConf: avg(accepted, 'conf')
+    };
+  }
+
+  /* 阈值扫描：0.05 ~ 0.95，每 0.05 一个点，共 19 个点 */
+  function thresholdSweep(samples) {
+    const list = realSamples(samples);
+    const pts = [];
+    for (let i = 0; i <= 18; i++) {
+      pts.push(measure(list, Math.round((0.05 + i * 0.05) * 100) / 100));
+    }
+    return pts;
+  }
+
+  function atThreshold(samples, t) {
+    return measure(realSamples(samples), t);
+  }
+
+  function modelCompare(samples) {
+    const groups = {};
+    realSamples(samples).forEach(function (s) {
+      const key = s.model || s.source || 'unknown';
+      if (!groups[key]) groups[key] = { model: key, n: 0, conf: 0, ms: 0, msN: 0, fixed: 0 };
+      const g = groups[key];
+      g.n += 1;
+      g.conf += (s.conf || 0);
+      if (typeof s.ms === 'number' && s.ms > 0) { g.ms += s.ms; g.msN += 1; }
+      if (s.fixed) g.fixed += 1;
+    });
+    return Object.keys(groups).map(function (k) {
+      const g = groups[k];
+      return {
+        model: g.model, n: g.n,
+        avgConf: g.n ? g.conf / g.n : 0,
+        avgMs: g.msN ? Math.round(g.ms / g.msN) : 0,
+        fixRate: g.n ? g.fixed / g.n : 0
+      };
+    }).sort(function (a, b) { return b.n - a.n; });
+  }
+
+  /* 纠错流向：行 = 模型给出的分类，列 = 用户改判成的分类。仅统计被纠正过的样本。 */
+  function correctionFlow(samples) {
+    const matrix = {};
+    CATS.forEach(function (a) {
+      matrix[a] = {};
+      CATS.forEach(function (b) { matrix[a][b] = 0; });
+    });
+    let total = 0;
+    realSamples(samples).forEach(function (s) {
+      if (!s.fixed || !s.truthCat) return;
+      if (!matrix[s.cat] || matrix[s.cat][s.truthCat] === undefined) return;
+      matrix[s.cat][s.truthCat] += 1;
+      total += 1;
+    });
+    return { matrix: matrix, cats: CATS, names: CAT_NAMES, total: total };
+  }
+
+  /* 明确标注的模拟样本：仅用于在没有真实推理时演示「实验方法怎么跑」，
+     由界面单独切换并加醒目提示，不写进 localStorage，也不混入真实统计口径。 */
+  function demoSamples() {
+    const raw = [
+      ['塑料饮料瓶', 0.94, 'coco-ssd', 168, 'recyclable'],
+      ['香蕉皮', 0.91, 'coco-ssd', 152, 'kitchen'],
+      ['废电池', 0.88, 'mobilenet', 241, 'hazardous'],
+      ['用过的纸巾', 0.86, 'mobilenet', 233, 'other'],
+      ['快递纸箱', 0.95, 'coco-ssd', 149, 'recyclable'],
+      ['陶瓷碎片', 0.83, 'mobilenet', 258, 'other'],
+      ['剩饭剩菜', 0.90, 'coco-ssd', 161, 'kitchen'],
+      ['废旧小家电', 0.89, 'coco-ssd', 173, 'recyclable']
+    ];
+    return raw.map(function (r, i) {
+      return {
+        ts: Date.now() - (raw.length - i) * 60000,
+        item: r[0], conf: r[1], model: r[2], source: r[2], ms: r[3], cat: r[4],
+        tops: [], chain: null, fixed: 0, truthCat: null, simulated: true
+      };
+    });
+  }
+
+  return {
+    CATS: CATS, CAT_NAMES: CAT_NAMES,
+    isReal: isReal, realSamples: realSamples,
+    summary: summary, thresholdSweep: thresholdSweep, atThreshold: atThreshold,
+    modelCompare: modelCompare, correctionFlow: correctionFlow, demoSamples: demoSamples
+  };
+})();
+
+
+/* ===== js/content.js ===== */
+/* 分类知识馆 —— 纯内容展示模块
+ * 设计目标：让页面「一眼看过去内容很多」，能查、能读、能玩。
+ * 自包含：自带数据、渲染与交互，不修改也不依赖主识别流程（app.js 零改动）。
+ * 所有内容离线内置，不产生任何网络请求；分类色复用 window.ECO_DATA.CATEGORIES。
+ */
+window.EcoContent = (function () {
+  'use strict';
+
+  const FALLBACK_CAT = {
+    recyclable: { name: '可回收物', color: '#2563eb', tint: '#eff6ff', badge: '蓝' },
+    hazardous:  { name: '有害垃圾', color: '#dc2626', tint: '#fef2f2', badge: '红' },
+    kitchen:    { name: '厨余垃圾', color: '#16a34a', tint: '#f0fdf4', badge: '绿' },
+    other:      { name: '其他垃圾', color: '#64748b', tint: '#f8fafc', badge: '灰' }
+  };
+  const CAT = (window.ECO_DATA && window.ECO_DATA.CATEGORIES) || FALLBACK_CAT;
+  const ORDER = ['recyclable', 'hazardous', 'kitchen', 'other'];
+  const SHORT = { recyclable: '回', hazardous: '害', kitchen: '厨', other: '其' };
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function catVars(cat) {
+    const c = CAT[cat] || CAT.other;
+    return '--c:' + c.color + ';--t:' + c.tint;
+  }
+  function catName(cat) { return (CAT[cat] || CAT.other).name; }
+  function catBadge(cat) { return (CAT[cat] || CAT.other).badge; }
+  function $(id) { return document.getElementById(id); }
+
+  /* ---------- 本机持久化：图鉴与成长报告共用，全部 try/catch 兜底 ---------- */
+  const KEY_GALLERY = 'eco.gallery.v1';
+  function readJSON(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      const v = JSON.parse(raw);
+      return v == null ? fallback : v;
+    } catch (e) { return fallback; }
+  }
+  function saveJSON(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* 隐私模式下忽略 */ }
+  }
+
+  /* 图鉴稀有度：用名称集合推导，避免给 64 条数据重复维护字段 */
+  const RARE_SET = new Set([
+    'X 光片 / 胶片', '含汞化妆品', '水银温度计', '废机油', '指甲油 / 洗甲水', '染发剂', '猫砂 / 宠物粪便'
+  ]);
+  const TRICKY_SET = new Set([
+    '大骨棒 / 筒骨', '榴莲壳 / 椰子壳', '贝壳 / 螺壳', '用过的纸巾', '一次性纸杯', '奶茶杯',
+    '陶瓷碗 / 砂锅', '玻璃杯 / 耐热玻璃', '铅笔', '烟头', '卫生巾 / 尿不湿', '过期药品',
+    '旧衣物', '大件家具', '鸡蛋壳', '瓜子壳 / 花生壳'
+  ]);
+  function rarityOf(name) {
+    if (RARE_SET.has(name)) return { key: 'rare', label: '冷门' };
+    if (TRICKY_SET.has(name)) return { key: 'tricky', label: '易错' };
+    return { key: 'common', label: '常见' };
+  }
+  function titleOf(n) {
+    if (n >= 64) return '垃圾图鉴大师';
+    if (n >= 48) return '环保达人';
+    if (n >= 32) return '绿色行动派';
+    if (n >= 16) return '分类学徒';
+    if (n >= 1) return '环保观察员';
+    return '分类新手';
+  }
+
+  /* 图鉴解锁记录：{ 物品名: { ts, via } } */
+  let unlocked = readJSON(KEY_GALLERY, {});
+  if (!unlocked || typeof unlocked !== 'object' || Array.isArray(unlocked)) unlocked = {};
+  function unlockItem(name, via) {
+    if (!name || unlocked[name]) return false;
+    unlocked[name] = { ts: Date.now(), via: via || '探索发现' };
+    saveJSON(KEY_GALLERY, unlocked);
+    return true;
+  }
+  function ensureStarters() {
+    ['塑料饮料瓶', '香蕉皮', '用过的纸巾'].forEach(function (n) { unlockItem(n, '初始伙伴'); });
+  }
+  /* 从主程序的识别/查询记录补解锁：只读 localStorage，不调用也不修改 app.js */
+  function syncGalleryFromRecords() {
+    const records = readJSON('eco.records.v1', []);
+    if (!Array.isArray(records)) return false;
+    let changed = false;
+    records.forEach(function (r) {
+      if (!r || !r.item) return;
+      let hit = ENCYCLOPEDIA.find(function (it) { return it.name === r.item; });
+      if (!hit && String(r.item).length >= 2) {
+        hit = ENCYCLOPEDIA.find(function (it) {
+          return it.name.indexOf(r.item) >= 0 || r.item.indexOf(it.name) >= 0;
+        });
+      }
+      if (hit && unlockItem(hit.name, r.simulated ? '演示识别' : '识别记录')) changed = true;
+    });
+    return changed;
+  }
+
+  /* 小测验题目对应的百科条目：答对即点亮图鉴 */
+  const QUIZ_ITEMS = [
+    '用过的纸巾', '大骨棒 / 筒骨', '废灯管', '榴莲壳 / 椰子壳', '玻璃酒瓶', '铅笔',
+    '奶茶杯', '香蕉皮', '过期药品', '快递纸箱', '贝壳 / 螺壳', '旧手机'
+  ];
+
+  /* ===================== 1. 分类百科：64 条生活垃圾 ===================== */
+  /* 每条包含：名称、分类、投放要点、为什么这么分、常见误区 */
+  const ENCYCLOPEDIA = [
+    /* ---- 可回收物 / 蓝桶 ---- */
+    { name: '塑料饮料瓶', cat: 'recyclable', tip: '倒空残液、取下瓶盖、踩扁后投入蓝色桶', why: '瓶身多为 PET，可熔融拉丝再制成涤纶纤维或新包装，是回收体系里最成熟的品类之一', myth: '瓶盖常为 PP、瓶身为 PET，属不同塑料，条件允许时分开投放；标签纸无需刻意撕掉' },
+    { name: '洗发水瓶', cat: 'recyclable', tip: '用尽并简单冲洗、沥干后投放', why: '多为 HDPE 高密度聚乙烯，可造粒再生为管材、托盘等塑料制品', myth: '按压泵头含金属弹簧与多种塑料，属复合件，建议取下后按其他垃圾处理' },
+    { name: '牛奶盒（利乐包）', cat: 'recyclable', tip: '剪开、洗净、压平，交至设有复合包装回收的投放点', why: '由纸浆、聚乙烯膜与铝箔复合而成，需专门产线分离，仍有较高回用价值', myth: '它不是普通纸盒，普通废纸回收渠道通常不接收；未剪开清洗的会被拒收' },
+    { name: '快递纸箱', cat: 'recyclable', tip: '拆平、去掉胶带与面单，叠放投入蓝色桶', why: '瓦楞纸纤维可多次打浆再生，回收 1 吨废纸约可保护十余棵成年树木', myth: '被油污、汤汁浸透的纸箱纤维已受污染，失去回收价值，应投其他垃圾' },
+    { name: '旧书报', cat: 'recyclable', tip: '捆扎整齐、保持干燥后投放', why: '脱墨后可再制新闻纸与再生纸，纤维品质优于混合废纸', myth: '覆膜封面、塑封书衣、精装硬壳属复合材料，需取下后分开投放' },
+    { name: '办公用纸', cat: 'recyclable', tip: '保持平整干燥，集中装入纸袋投放', why: '白度高的未印刷纸纤维长，是优质的再生纸原料', myth: '碎纸机出来的纸屑容易散落飘失，应装袋扎口再投，不要直接倾倒' },
+    { name: '易拉罐', cat: 'recyclable', tip: '倒空、压扁，投入蓝色桶', why: '铝可无限次重熔且性能不降，再生铝能耗约为从铝土矿制取原生铝的 5%', myth: '铝罐与马口铁罐都进入金属回收流程，居民不必自行分辨材质' },
+    { name: '金属罐头盒', cat: 'recyclable', tip: '洗净、去盖、沥干后投放', why: '镀锡薄钢板（马口铁）可磁选回收，重熔后回到钢铁循环', myth: '内壁的食品保护涂层在冶炼中会被去除，不影响回收，无需刻意刮掉' },
+    { name: '玻璃酒瓶', cat: 'recyclable', tip: '清空后整体投放，避免打碎', why: '钠钙玻璃可反复熔融成型，且回收玻璃能降低熔窑能耗', myth: '只有完整瓶罐属于可回收；碎玻璃易伤人且混杂难分拣，应包裹后投其他垃圾' },
+    { name: '旧衣物', cat: 'recyclable', tip: '洗净晾干，投入旧衣回收箱或预约上门', why: '完好的可再穿，破损的可开松为再生棉、隔音毡与工业抹布', myth: '严重破损、发霉或沾有油污的织物不再具备回用价值，应投其他垃圾' },
+    { name: '旧床单毛巾', cat: 'recyclable', tip: '洁净干燥后打包投放', why: '棉、麻等天然纤维可机械开松再生', myth: '混纺含氨纶、涂层的产品再生难度大，各地口径不同，不确定时先咨询本地回收点' },
+    { name: '废旧小家电', cat: 'recyclable', tip: '交至电子废弃物回收点，不要自行拆解', why: '含铜、铁、铝与可复用电路板，规范拆解可避免稀贵金属流失', myth: '带电池的小家电若整机丢弃，电池应单独拆下按有害垃圾处理' },
+    { name: '旧手机', cat: 'recyclable', tip: '备份并恢复出厂设置，交正规电子回收渠道', why: '一吨废旧手机可提取的金、银、铜远高于同量矿石，同时避免锂电池进入填埋场', myth: '不要随普通垃圾丢弃，挤压破损的锂电池有起火风险' },
+    { name: '金属餐具', cat: 'recyclable', tip: '清洗后投入蓝色桶', why: '不锈钢、铝制餐具可磁选或涡电流分选回收', myth: '一次性塑料刀叉、竹木筷不属于此类，应投其他垃圾' },
+    { name: '干净塑料袋', cat: 'recyclable', tip: '抖净灰屑、集中打结，投至设有塑料膜回收的点位', why: 'PE 薄膜可清洗造粒，再制成垃圾袋、管材等', myth: '沾油、超薄的一次性购物袋分选价值低，多数城市按其他垃圾处理' },
+    { name: '泡沫塑料（干净）', cat: 'recyclable', tip: '大块洁净 EPS 压减体积后交回收点', why: '聚苯乙烯可热熔或溶剂法再造粒，减容后运输才经济', myth: '沾了油污的外卖泡沫盒回收价值极低，应投其他垃圾' },
+    { name: '旧玩具（单一材质）', cat: 'recyclable', tip: '完好的优先捐赠或二手转让，破损的按主材质投放', why: '纯塑料或纯金属玩具易于破碎分选', myth: '带电池、电路板或发光发声模块的玩具需先取出电池，不能整体投蓝桶' },
+    { name: '大件家具', cat: 'recyclable', tip: '预约大件垃圾上门回收或送至指定堆放点', why: '拆解后木材、金属、织物可分别回用，是典型的「材质可回收、投放需另约」', myth: '沙发、床垫不可整件塞进蓝色桶，会卡住收运与分拣设备' },
+
+    /* ---- 有害垃圾 / 红桶 ---- */
+    { name: '充电电池 / 纽扣电池', cat: 'hazardous', tip: '保持完整、贴住电极，投入红色有害垃圾桶或专用回收箱', why: '含镍、镉、锂或汞等重金属与电解液，进入填埋场会随渗滤液污染土壤与地下水', myth: '普通碱性干电池已基本无汞，部分城市允许随其他垃圾投放；但充电电池、纽扣电池始终必须单独回收' },
+    { name: '废灯管', cat: 'hazardous', tip: '用原包装包好，整根轻放，避免破碎', why: '荧光灯管内含微量汞蒸气，破碎后会在室内挥发', myth: '灯管破碎后应开窗通风、用硬纸片收集，切勿用吸尘器（会把汞吹散到空气中）' },
+    { name: '过期药品', cat: 'hazardous', tip: '连同原包装整体投入红色桶，不要拆散药片', why: '抗生素、激素等药物残留进入水体会影响水生生物并加剧耐药性', myth: '不要冲入马桶或下水道，污水处理工艺难以完全去除药物活性成分' },
+    { name: '水银温度计', cat: 'hazardous', tip: '密封在原盒或硬容器中，整支投放', why: '一支体温计含汞约 1 克，泄漏后可在室内形成长期汞蒸气暴露', myth: '打碎后不可徒手捡拾、不可用扫帚或吸尘器；应撒硫粉或锌粉处理后密闭收集' },
+    { name: '油漆桶', cat: 'hazardous', tip: '残留物连同桶体整体投放，勿倾倒、勿焚烧', why: '涂料含挥发性有机物、颜填料与防腐剂，属危险废物特性', myth: '即使桶已空，内壁残留漆膜仍按有害垃圾管理，不能当金属罐投蓝桶' },
+    { name: '杀虫剂罐', cat: 'hazardous', tip: '确认排空后整体投放，勿穿刺、勿投入火源', why: '压力罐残留推进剂与拟除虫菊酯类药剂，兼具易燃与毒性', myth: '喷完的空罐仍属有害垃圾，「空了就是普通金属罐」是常见误判' },
+    { name: '指甲油 / 洗甲水', cat: 'hazardous', tip: '盖紧瓶盖、密封后投放', why: '含丙酮、乙酸乙酯等易燃有机溶剂与着色剂', myth: '不要因为瓶子小、长得像化妆品瓶就投其他垃圾，溶剂残留是关键' },
+    { name: '染发剂', cat: 'hazardous', tip: '两剂连同外包装一起密封投放', why: '含对苯二胺、氨水与氧化剂，具有刺激性与致敏性', myth: '混合后剩余的膏体、空瓶都按有害垃圾，不要倒入洗手池' },
+    { name: '废机油', cat: 'hazardous', tip: '装入密闭容器，交汽修点或有资质的回收站', why: '含多环芳烃与重金属磨损颗粒，少量即可大面积污染水体', myth: '绝不可倒入下水道、雨水口或土壤，1 升废机油可污染数十万升水' },
+    { name: 'X 光片 / 胶片', cat: 'hazardous', tip: '交专门回收点或医疗机构统一收集', why: '片基涂布含银盐，可回收白银且不宜焚烧', myth: '它不是普通塑料片，不能按可回收物或蓝桶处理' },
+    { name: '含汞化妆品', cat: 'hazardous', tip: '密封整体投放', why: '部分美白类产品可能含汞化合物，需按有害垃圾管控', myth: '成分不明又怀疑含重金属时，宁可按有害垃圾投放，不要混入普通垃圾' },
+
+    /* ---- 厨余垃圾 / 绿桶 ---- */
+    { name: '香蕉皮', cat: 'kitchen', tip: '投入绿色桶，去掉外面套的塑料袋', why: '高含水、易被微生物分解，可堆肥或厌氧产沼', myth: '装果皮的塑料袋不是厨余，需单独投其他垃圾，否则会缠绕分拣设备' },
+    { name: '苹果核', cat: 'kitchen', tip: '直接投入绿色桶', why: '果核、果柄均为可降解生物质', myth: '体积小不代表是其他垃圾，果核同样是厨余' },
+    { name: '橙皮 / 柑橘皮', cat: 'kitchen', tip: '沥干水分后投入绿色桶', why: '柑橘皮可堆肥，也可提取果胶与精油', myth: '不要因为「闻着有味道」就归到其他垃圾，它属于易腐生物质' },
+    { name: '菜叶', cat: 'kitchen', tip: '择净、沥干后投入绿色桶', why: '叶菜类含水率高、降解快，是堆肥的优质氮源', myth: '包菜的塑料保鲜膜、捆扎胶带要先取下，不能混进厨余' },
+    { name: '剩饭剩菜', cat: 'kitchen', tip: '沥干汤汁后投放，包装盒单独处理', why: '淀粉与蛋白质易生化处理，可产沼气或制成有机肥料', myth: '外卖餐盒即使沾了油，也应清洗后按材质投放，不是厨余' },
+    { name: '面包糕点', cat: 'kitchen', tip: '去掉塑料包装后投入绿色桶', why: '含糖含油但仍属易腐有机物，可被微生物利用', myth: '含油量高不等于有害，也不等于其他垃圾，仍按厨余' },
+    { name: '茶叶渣 / 咖啡渣', cat: 'kitchen', tip: '沥干后投入绿色桶', why: '富含有机质与氮，是很好的堆肥添加料', myth: '挂耳咖啡的塑料挂耳、铝箔封口要取下；纸质滤袋一般可一并投放' },
+    { name: '鸡蛋壳', cat: 'kitchen', tip: '投入绿色桶', why: '主要成分为碳酸钙，粉碎后可作为堆肥的钙质调节材料', myth: '不是「硬壳就该投其他」，蛋壳易碎、可降解，属于厨余' },
+    { name: '鱼刺 / 鸡骨（小骨）', cat: 'kitchen', tip: '沥干后投入绿色桶', why: '质地较软、尺寸小，可被厨余处理设备破碎并生化降解', myth: '与大骨棒不同：筒骨、排骨大骨坚硬难腐蚀，应投其他垃圾' },
+    { name: '盆栽落叶', cat: 'kitchen', tip: '落叶、残花投入绿色桶', why: '植物残体易腐，可堆肥还田', myth: '花盆、塑料托盘、装饰彩带不属于厨余，需另行分类' },
+    { name: '过期食品（未开封）', cat: 'kitchen', tip: '拆去包装，内容物投绿色桶，包装按材质投放', why: '食物本体可生化处理，包装多为塑料或复合膜', myth: '不要连着包装整袋投厨余，破袋投放是很多城市的硬性要求' },
+    { name: '豆渣 / 果蔬皮', cat: 'kitchen', tip: '沥干后投入绿色桶', why: '高含水有机残渣，降解速率快', myth: '滤豆浆用的尼龙滤网、塑料袋要先取出' },
+    { name: '瓜子壳 / 花生壳', cat: 'kitchen', tip: '集中投放绿色桶', why: '植物性硬壳可粉碎堆肥，与贝壳类钙质硬壳不同', myth: '很多人把「壳」一律归其他垃圾，但坚果壳属于厨余' },
+    { name: '鲜花 / 残花', cat: 'kitchen', tip: '去掉包装纸与丝带后投入绿色桶', why: '植物组织易腐可堆肥', myth: '玻璃纸、塑料花泥、铁丝、缎带都不是厨余' },
+    { name: '中药渣', cat: 'kitchen', tip: '沥干、破袋后投入绿色桶', why: '熬煮后的植物药材残渣可生化降解', myth: '代煎中药的塑料封装袋要破袋取出，不能整袋投' },
+    { name: '鱼鳞 / 动物内脏', cat: 'kitchen', tip: '沥干后投入绿色桶', why: '动物性有机质可厌氧产沼', myth: '装内脏的保鲜袋、托盘需单独按其他垃圾或可回收处理' },
+
+    /* ---- 其他垃圾 / 灰桶 ---- */
+    { name: '用过的纸巾', cat: 'other', tip: '投入灰色桶', why: '纤维已被污渍破坏且过短，无法再打浆再生，水溶性强会污染整批废纸', myth: '「纸＝可回收」是最常见的误区，用过的纸巾、湿巾、厨房纸都不是可回收物' },
+    { name: '一次性纸杯', cat: 'other', tip: '倒空后投入灰色桶', why: '内壁覆 PE 膜防漏，纸塑难以分离，普通纸厂不接收', myth: '纸杯不等于纸盒，多数城市按其他垃圾处理' },
+    { name: '陶瓷碎片', cat: 'other', tip: '用纸包好、标注后投入灰色桶', why: '陶瓷烧成温度远高于玻璃，混入玻璃熔料会形成结石缺陷', myth: '碎陶瓷不可回收，也不要与碎玻璃混在一起' },
+    { name: '陶瓷碗 / 砂锅', cat: 'other', tip: '破碎后包裹投放，完好的可先考虑捐赠', why: '材质与回收玻璃体系不兼容', myth: '「碗是瓷器不是玻璃」，不能因为看起来亮就投蓝桶' },
+    { name: '玻璃杯 / 耐热玻璃', cat: 'other', tip: '破碎后包裹投放', why: '硼硅玻璃熔点与钠钙瓶罐玻璃不同，混入会影响熔制', myth: '并非所有玻璃都可回收；酒瓶可回收，玻璃杯、镜子、灯泡一般归其他或有害' },
+    { name: '牙刷', cat: 'other', tip: '投入灰色桶', why: '刷柄、刷毛、橡胶握把多材质粘合，难以经济拆解', myth: '不是「塑料＝可回收」，复合小型制品通常按其他垃圾' },
+    { name: '一次性餐具', cat: 'other', tip: '倒掉残渣后投入灰色桶', why: '多为受污染的复合材质，分选价值低', myth: '洗净的纯 PP 餐盒其实可投可回收物，未清洗、沾油严重的才归其他' },
+    { name: '烟头', cat: 'other', tip: '完全熄灭后投入灰色桶', why: '滤嘴为醋酸纤维，难降解且含截留的焦油与重金属', myth: '烟头不属于有害垃圾（无单独危废处置要求），但也不属于可回收' },
+    { name: '大骨棒 / 筒骨', cat: 'other', tip: '投入灰色桶', why: '质地坚硬、钙化致密，难以在厨余生化周期内降解，还会磨损破碎机刀具', myth: '不是「能吃的就是厨余」；大骨、贝壳、硬果壳是厨余垃圾最典型的排除项' },
+    { name: '榴莲壳 / 椰子壳', cat: 'other', tip: '投入灰色桶，大块可先压减体积', why: '木质素含量高、外壳坚硬，堆肥周期内几乎不分解', myth: '虽然来自水果，但不属于易腐的厨余垃圾' },
+    { name: '贝壳 / 螺壳', cat: 'other', tip: '投入灰色桶', why: '碳酸钙硬壳难腐蚀，会沉积在厌氧罐底部', myth: '海鲜残渣里的肉是厨余，壳是其他垃圾，投放时最好分开' },
+    { name: '卫生巾 / 尿不湿', cat: 'other', tip: '包好、扎口后投入灰色桶', why: '由无纺布、绒毛浆与高吸水树脂复合，无法再生也不宜堆肥', myth: '不属于有害垃圾；但用过的应包好投放，避免污染其他可回收物' },
+    { name: '口香糖', cat: 'other', tip: '用纸包好投入灰色桶', why: '胶基为不可降解高分子，易粘附设备与地面', myth: '不是厨余，也不要随手丢进绿化带或下水道' },
+    { name: '铅笔', cat: 'other', tip: '投入灰色桶', why: '笔芯是石墨与黏土的混合物，不含金属铅', myth: '名字里带「铅」但不是有害垃圾，这是最经典的字面误判' },
+    { name: '破损雨伞', cat: 'other', tip: '伞骨尖端用纸包好后投入灰色桶', why: '伞布、金属骨、塑料柄复合，拆解成本高', myth: '不是「有金属就可回收」，复合制品一般整体按其他垃圾' },
+    { name: '创可贴 / 棉签', cat: 'other', tip: '包好后投入灰色桶', why: '使用后受污染且为多材质复合，不宜回收或堆肥', myth: '家用医疗用品（非药品、非锐器）通常按其他垃圾，不按有害垃圾' },
+    { name: '猫砂 / 宠物粪便', cat: 'other', tip: '密封打包后投入灰色桶', why: '含病原风险与膨润土/硅胶，不能进入厨余堆肥系统', myth: '不是厨余，也不建议冲入马桶（易堵塞且影响污水厂）' },
+    { name: '奶茶杯', cat: 'other', tip: '倒净残液、取出吸管与珍珠后，多数按灰色桶投放', why: '纸杯内壁覆膜、残留糖分与奶渍，回收前必须彻底清洗分离，实际回收率低', myth: '「纸杯＝可回收」不成立；若本地明确设了清洗后回收渠道，再按可回收投放' },
+    { name: '一次性口罩', cat: 'other', tip: '剪断耳带、对折包好后投入灰色桶', why: '熔喷布与无纺布多层复合，使用后受污染，无再生价值且不宜堆肥', myth: '不属于有害垃圾；医疗场所使用过的才按医疗废物单独收运，日常家用按其他垃圾' }
+  ];
+
+  /* ===================== 2. 易错对照 ===================== */
+  const TRAPS = [
+    { item: '大骨棒 / 筒骨', guess: '厨余垃圾', truth: '其他垃圾', why: '钙化致密、坚硬难降解，会磨损厨余破碎机刀具；鱼刺、鸡骨这类小骨才是厨余' },
+    { item: '榴莲壳 / 椰子壳', guess: '厨余垃圾', truth: '其他垃圾', why: '木质素高、外壳坚硬，堆肥周期内几乎不分解，虽是水果的一部分也不算易腐' },
+    { item: '贝壳 / 螺壳', guess: '厨余垃圾', truth: '其他垃圾', why: '碳酸钙硬壳会沉积在厌氧罐底部；壳里的残肉才是厨余' },
+    { item: '用过的纸巾', guess: '可回收物', truth: '其他垃圾', why: '纤维被污染且过短，无法再打浆；水溶性强还会连累整批废纸' },
+    { item: '一次性纸杯 / 奶茶杯', guess: '可回收物', truth: '其他垃圾', why: '内壁 PE 覆膜导致纸塑难分离，加上残糖残奶，实际回收价值很低' },
+    { item: '陶瓷碗 / 陶瓷碎片', guess: '可回收物', truth: '其他垃圾', why: '陶瓷烧成温度与玻璃不同，混入玻璃熔料会产生结石缺陷' },
+    { item: '玻璃酒瓶 与 玻璃杯', guess: '都一样可回收', truth: '酒瓶可回收 / 玻璃杯其他', why: '钠钙瓶罐玻璃可反复熔融；硼硅耐热玻璃、镜子熔点不同，进不了同一条产线' },
+    { item: '普通碱性干电池', guess: '有害垃圾', truth: '多数城市可投其他垃圾', why: '已基本实现无汞化；但充电电池、纽扣电池、锂电池仍必须按有害垃圾单独回收' },
+    { item: '铅笔', guess: '有害垃圾', truth: '其他垃圾', why: '笔芯是石墨＋黏土，压根不含铅，纯粹被名字误导' },
+    { item: '烟头', guess: '有害垃圾', truth: '其他垃圾', why: '滤嘴醋酸纤维难降解，但没有需要危废单独处置的毒性，按其他垃圾即可' },
+    { item: '卫生巾 / 尿不湿', guess: '有害垃圾', truth: '其他垃圾', why: '无纺布＋高吸水树脂复合，无法再生、不宜堆肥，但不属于危废' },
+    { item: '沾油的外卖餐盒', guess: '厨余垃圾', truth: '其他垃圾（洗净后可回收）', why: '餐盒是塑料不是食物残渣；清洗干净的纯 PP 盒可投蓝桶，油污严重的按其他' },
+    { item: '盆栽落叶', guess: '其他垃圾', truth: '厨余垃圾', why: '植物残体易腐可堆肥；但花盆、塑料托盘不是厨余' },
+    { item: '过期药品', guess: '其他垃圾', truth: '有害垃圾', why: '药物活性成分进入水体难被去除，需连原包装投红桶，绝不能冲下水道' },
+    { item: '大件家具 / 床垫', guess: '直接塞蓝色桶', truth: '可回收但需预约收运', why: '材质可回收，体积却会卡住收运与分拣设备，必须走大件垃圾专门渠道' },
+    { item: '旧衣物', guess: '一律可回收', truth: '洁净干燥才可回收', why: '完好可再穿、破损可开松再生；发霉或沾油污的已失去回用价值，应投其他垃圾' }
+  ];
+
+  /* ===================== 3. 分类小测验 ===================== */
+  const QUIZ = [
+    { q: '用过的纸巾应该投入哪一类？', o: ['可回收物', '厨余垃圾', '其他垃圾', '有害垃圾'], a: 2, why: '纤维已被污染且过短，无法再打浆再生；「纸＝可回收」是最常见的误判。' },
+    { q: '吃完的筒骨 / 大骨棒属于？', o: ['厨余垃圾', '其他垃圾', '可回收物', '有害垃圾'], a: 1, why: '大骨坚硬难降解、会磨损破碎机；鱼刺和鸡骨这类小骨才属于厨余。' },
+    { q: '废荧光灯管属于哪一类？', o: ['可回收物', '其他垃圾', '有害垃圾', '厨余垃圾'], a: 2, why: '灯管含微量汞蒸气，破碎后会挥发，需整根包好投红色桶。' },
+    { q: '榴莲壳、椰子壳应该投？', o: ['厨余垃圾', '其他垃圾', '可回收物', '有害垃圾'], a: 1, why: '木质素高、外壳坚硬，堆肥周期内几乎不分解，不算易腐生物质。' },
+    { q: '完整的玻璃酒瓶属于？', o: ['可回收物', '其他垃圾', '有害垃圾', '厨余垃圾'], a: 0, why: '钠钙瓶罐玻璃可反复熔融；但碎玻璃、玻璃杯、镜子一般不进这条产线。' },
+    { q: '铅笔（笔芯为石墨）属于？', o: ['有害垃圾', '其他垃圾', '可回收物', '厨余垃圾'], a: 1, why: '笔芯是石墨与黏土，不含金属铅，名字唬人而已。' },
+    { q: '带残液的覆膜奶茶杯，一般应投？', o: ['可回收物', '厨余垃圾', '其他垃圾', '有害垃圾'], a: 2, why: '内壁覆膜＋残糖残奶，纸塑难分离、回收价值低，多数城市按其他垃圾。' },
+    { q: '装香蕉皮的塑料袋应如何处理？', o: ['一起投厨余', '单独投其他垃圾', '投可回收物', '投有害垃圾'], a: 1, why: '塑料袋不是厨余，混入会缠绕分拣设备，必须单独取出。' },
+    { q: '过期药品的正确处理方式是？', o: ['冲入下水道', '连原包装投有害垃圾', '拆出药片投厨余', '随普通垃圾丢弃'], a: 1, why: '药物活性成分难被污水处理去除，需连包装整体投红桶。' },
+    { q: '拆平、去胶带、干燥的快递纸箱属于？', o: ['其他垃圾', '厨余垃圾', '可回收物', '有害垃圾'], a: 2, why: '瓦楞纸纤维可多次打浆再生，是最典型的可回收物；但被油污浸透的除外。' },
+    { q: '吃完的贝壳、螺壳属于？', o: ['厨余垃圾', '其他垃圾', '可回收物', '有害垃圾'], a: 1, why: '钙质硬壳难腐蚀、易沉积在厌氧罐底部；壳内残肉才是厨余。' },
+    { q: '废旧手机最合适的去向是？', o: ['蓝色可回收桶', '正规电子废弃物回收点', '其他垃圾桶', '有害垃圾桶'], a: 1, why: '含可提取的稀贵金属与锂电池，应恢复出厂设置后交正规回收渠道。' }
+  ];
+
+  /* ===================== 4. 环保冷知识数字 ===================== */
+  const FACTS = [
+    { n: '450', u: '年', t: '塑料饮料瓶降解', d: '一个 PET 瓶在自然环境中完全降解约需数百年，回收再生是最现实的解法' },
+    { n: '17', u: '棵', t: '1 吨废纸的价值', d: '回收 1 吨废纸约相当于保护十余棵成年树木，并节省大量制浆用水' },
+    { n: '5', u: '%', t: '再生铝的能耗', d: '用废铝重熔的能耗约为从铝土矿制取原生铝的 5%，且铝可无限次循环' },
+    { n: '60', u: '万升', t: '一节纽扣电池', d: '泄漏后可污染约 60 万升水，接近一个人一生的饮水量，务必单独回收' },
+    { n: '30~50', u: '%', t: '厨余的重量占比', d: '厨余通常占城市生活垃圾重量的三到五成，单独收运能显著降低焚烧含水率' },
+    { n: '0.06', u: 'kg', t: '一个塑料瓶的减排', d: '正确回收一个塑料饮料瓶约可减少 0.06 kg CO₂ 当量，正是本项目估算所用的量级' },
+    { n: '24', u: '小时', t: '厨余开始腐败', d: '高温下厨余一天内即产生异味与渗滤液，及时破袋投放能改善收运环境' },
+    { n: '1', u: '吨', t: '废塑料的石油账', d: '回收 1 吨废塑料可替代数吨石油当量的原生料，减少填埋与焚烧压力' }
+  ];
+
+  /* ===================== 5. 四步口诀与场景速查 ===================== */
+  const RHYME = [
+    { k: '①', t: '能卖钱吗', d: '纸、塑、金属、玻璃、织物，清洁干燥的 → 可回收物' },
+    { k: '②', t: '有毒有害吗', d: '电池、灯管、药品、化学品、压力罐 → 有害垃圾' },
+    { k: '③', t: '会烂吗', d: '易腐的动植物残渣、小骨、果皮 → 厨余垃圾' },
+    { k: '④', t: '都不是', d: '受污染、复合材质、坚硬难腐的 → 其他垃圾' }
+  ];
+  const SCENES = [
+    { name: '厨房', note: '最容易混进包装袋的地方', list: [['菜叶', 'kitchen'], ['鸡蛋壳', 'kitchen'], ['鱼刺', 'kitchen'], ['大骨棒', 'other'], ['贝壳', 'other'], ['保鲜膜', 'other'], ['玻璃酒瓶', 'recyclable'], ['食用油桶', 'recyclable']] },
+    { name: '客厅', note: '注意复合材质与小型制品', list: [['快递纸箱', 'recyclable'], ['旧书报', 'recyclable'], ['用过的纸巾', 'other'], ['一次性纸杯', 'other'], ['破损雨伞', 'other'], ['烟头', 'other'], ['废旧电池', 'hazardous'], ['旧玩具', 'recyclable']] },
+    { name: '书桌', note: '「带字带铅」的误判高发区', list: [['办公用纸', 'recyclable'], ['铅笔', 'other'], ['旧手机', 'recyclable'], ['充电电池', 'hazardous'], ['废灯管', 'hazardous'], ['订书钉', 'recyclable'], ['胶带', 'other'], ['计算器', 'recyclable']] },
+    { name: '浴室', note: '瓶瓶罐罐先看残留物', list: [['洗发水瓶', 'recyclable'], ['按压泵头', 'other'], ['牙刷', 'other'], ['创可贴', 'other'], ['指甲油', 'hazardous'], ['染发剂', 'hazardous'], ['过期化妆品', 'hazardous'], ['空沐浴露瓶', 'recyclable']] },
+    { name: '出门在外', note: '没有分类桶时先减量、再带回收', list: [['奶茶杯', 'other'], ['塑料吸管', 'other'], ['饮料瓶', 'recyclable'], ['易拉罐', 'recyclable'], ['果皮', 'kitchen'], ['口香糖', 'other'], ['传单', 'recyclable'], ['湿巾', 'other']] }
+  ];
+
+  /* ===================== 渲染：统计徽标 ===================== */
+  function renderStats() {
+    const box = $('cxStats');
+    if (!box) return;
+    const data = [
+      [ENCYCLOPEDIA.length, '条生活垃圾分类知识'],
+      [TRAPS.length, '组易错对照'],
+      [QUIZ.length, '道互动测验'],
+      [ENCYCLOPEDIA.length, '枚可收集图鉴'],
+      [JOURNEYS.length, '段物品生命旅程'],
+      [1, '份个人成长报告']
+    ];
+    box.innerHTML = data.map(function (d, i) {
+      return '<div class="cx-stat' + (i === 5 ? ' cx-stat-note' : '') + '"><strong>' + d[0] + '</strong><span>' + esc(d[1]) + '</span></div>';
+    }).join('');
+  }
+
+  /* ===================== 渲染：分类百科 ===================== */
+  let cxFilter = 'all';
+  let cxKeyword = '';
+
+  function renderEncyclopedia() {
+    const grid = $('cxGrid');
+    const count = $('cxCount');
+    if (!grid) return;
+    const kw = cxKeyword.trim().toLowerCase();
+    const list = ENCYCLOPEDIA.filter(function (it) {
+      if (cxFilter !== 'all' && it.cat !== cxFilter) return false;
+      if (!kw) return true;
+      return (it.name + it.tip + it.why + it.myth + catName(it.cat)).toLowerCase().indexOf(kw) >= 0;
+    });
+    if (count) count.textContent = '共 ' + ENCYCLOPEDIA.length + ' 条，当前显示 ' + list.length + ' 条' + (kw ? '（关键词：' + cxKeyword.trim() + '）' : '');
+    if (!list.length) {
+      grid.innerHTML = '<div class="cx-empty">没有找到相关条目。换个关键词，或点上方「全部」重新查看。</div>';
+      return;
+    }
+    grid.innerHTML = list.map(function (it) {
+      return '<details class="cx-item" data-cx-name="' + esc(it.name) + '" style="' + catVars(it.cat) + '">' +
+        '<summary>' +
+          '<span class="cx-dot">' + SHORT[it.cat] + '</span>' +
+          '<span class="cx-item-name">' + esc(it.name) + '</span>' +
+          '<span class="cx-item-cat">' + esc(catName(it.cat)) + ' · ' + esc(catBadge(it.cat)) + '桶</span>' +
+          '<span class="cx-item-arrow" aria-hidden="true">＋</span>' +
+        '</summary>' +
+        '<div class="cx-item-body">' +
+          '<p><b>怎么投</b>' + esc(it.tip) + '</p>' +
+          '<p><b>为什么</b>' + esc(it.why) + '</p>' +
+          '<p><b>容易错</b>' + esc(it.myth) + '</p>' +
+        '</div>' +
+      '</details>';
+    }).join('');
+    /* 展开百科即解锁图鉴：让「阅读」变成可见的收集进度 */
+    grid.querySelectorAll('.cx-item').forEach(function (d) {
+      d.addEventListener('toggle', function () {
+        if (!d.open) return;
+        const name = d.getAttribute('data-cx-name');
+        if (unlockItem(name, '百科阅读')) renderGallery();
+      });
+    });
+  }
+
+  function renderFilters() {
+    const box = $('cxFilters');
+    if (!box) return;
+    const chips = [{ id: 'all', name: '全部' }].concat(ORDER.map(function (c) {
+      return { id: c, name: catName(c) };
+    }));
+    box.innerHTML = chips.map(function (c) {
+      const cls = 'cx-chip' + (cxFilter === c.id ? ' active' : '');
+      const style = c.id === 'all' ? '' : ' style="' + catVars(c.id) + '"';
+      return '<button class="' + cls + '" data-cx-filter="' + c.id + '"' + style + '>' + esc(c.name) + '</button>';
+    }).join('');
+    box.querySelectorAll('[data-cx-filter]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        cxFilter = b.getAttribute('data-cx-filter');
+        renderFilters();
+        renderEncyclopedia();
+      });
+    });
+  }
+
+  /* ===================== 渲染：易错对照 ===================== */
+  function renderTraps() {
+    const box = $('cx-traps');
+    if (!box) return;
+    box.innerHTML = '<p class="cx-intro">这些物品最容易被分错。左边是大多数人的第一反应，右边是更准确的分法 —— 点开看看为什么。</p>' +
+      '<div class="cx-trap-grid">' + TRAPS.map(function (t, i) {
+        return '<div class="cx-trap">' +
+          '<div class="cx-trap-head"><span class="cx-trap-no">' + String(i + 1).padStart(2, '0') + '</span><strong>' + esc(t.item) + '</strong></div>' +
+          '<div class="cx-trap-arrow"><span class="cx-guess">' + esc(t.guess) + '</span><span class="cx-arrow">→</span><span class="cx-truth">' + esc(t.truth) + '</span></div>' +
+          '<p>' + esc(t.why) + '</p>' +
+        '</div>';
+      }).join('') + '</div>';
+  }
+
+  /* ===================== 渲染：分类小测验 ===================== */
+  let qIndex = 0, qScore = 0, qAnswered = false;
+
+  function renderQuiz() {
+    const box = $('cx-quiz');
+    if (!box) return;
+    if (qIndex >= QUIZ.length) {
+      const level = qScore >= QUIZ.length - 1 ? '分类达人' : qScore >= QUIZ.length - 4 ? '发挥不错' : '再逛逛百科吧';
+      box.innerHTML = '<div class="cx-quiz-done">' +
+        '<div class="cx-quiz-score">' + qScore + '<span> / ' + QUIZ.length + '</span></div>' +
+        '<h3>' + level + '</h3>' +
+        '<p>答对 ' + qScore + ' 题，答错 ' + (QUIZ.length - qScore) + ' 题。错题大多集中在「大骨、硬壳、覆膜纸杯、复合材质」这几类，可以回「易错对照」再看一遍。</p>' +
+        '<button class="btn btn-primary" id="cxQuizRestart">再测一次</button>' +
+      '</div>';
+      const r = $('cxQuizRestart');
+      if (r) r.addEventListener('click', function () { qIndex = 0; qScore = 0; qAnswered = false; renderQuiz(); });
+      return;
+    }
+    const item = QUIZ[qIndex];
+    box.innerHTML = '<div class="cx-quiz-bar"><span>第 ' + (qIndex + 1) + ' / ' + QUIZ.length + ' 题</span><span>已得 ' + qScore + ' 分</span></div>' +
+      '<div class="cx-quiz-progress"><i style="width:' + Math.round(qIndex / QUIZ.length * 100) + '%"></i></div>' +
+      '<h3 class="cx-quiz-q">' + esc(item.q) + '</h3>' +
+      '<div class="cx-quiz-options" id="cxQuizOptions">' + item.o.map(function (o, i) {
+        return '<button class="cx-quiz-opt" data-cx-opt="' + i + '">' + esc(o) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="cx-quiz-feedback" id="cxQuizFeedback" hidden></div>';
+    box.querySelectorAll('[data-cx-opt]').forEach(function (b) {
+      b.addEventListener('click', function () { answerQuiz(parseInt(b.getAttribute('data-cx-opt'), 10)); });
+    });
+  }
+
+  function answerQuiz(pick) {
+    if (qAnswered) return;
+    qAnswered = true;
+    const item = QUIZ[qIndex];
+    const right = pick === item.a;
+    if (right) {
+      qScore += 1;
+      const target = QUIZ_ITEMS[qIndex];
+      if (target && unlockItem(target, '测验答对')) renderGallery();
+    }
+    const opts = document.querySelectorAll('#cxQuizOptions .cx-quiz-opt');
+    opts.forEach(function (b, i) {
+      if (i === item.a) b.classList.add('right');
+      else if (i === pick) b.classList.add('wrong');
+      b.disabled = true;
+    });
+    const fb = $('cxQuizFeedback');
+    if (fb) {
+      fb.hidden = false;
+      fb.className = 'cx-quiz-feedback ' + (right ? 'ok' : 'bad');
+      fb.innerHTML = '<strong>' + (right ? '答对了' : '答错了') + '</strong> ' + esc(item.why) +
+        '<div class="cx-quiz-next"><button class="btn btn-primary" id="cxQuizNext">' +
+        (qIndex + 1 >= QUIZ.length ? '查看成绩' : '下一题') + '</button></div>';
+      const n = $('cxQuizNext');
+      if (n) n.addEventListener('click', function () { qIndex += 1; qAnswered = false; renderQuiz(); });
+    }
+  }
+
+  /* ===================== 渲染：环保冷知识 ===================== */
+  function renderFacts() {
+    const box = $('cx-facts');
+    if (!box) return;
+    box.innerHTML = '<p class="cx-intro">一些能让「为什么要分类」变得具体的数字。数值为常见科普口径的示意值，不同来源统计边界不同，不作核算依据。</p>' +
+      '<div class="cx-fact-grid">' + FACTS.map(function (f) {
+        return '<div class="cx-fact"><div class="cx-fact-num">' + esc(f.n) + '<span>' + esc(f.u) + '</span></div>' +
+          '<strong>' + esc(f.t) + '</strong><p>' + esc(f.d) + '</p></div>';
+      }).join('') + '</div>';
+  }
+
+  /* ===================== 渲染：场景速查 ===================== */
+  function renderScenes() {
+    const box = $('cx-scenes');
+    if (!box) return;
+    let html = '<h3 class="cx-sub-title">四步判断口诀</h3><div class="cx-rhyme">' + RHYME.map(function (r) {
+      return '<div class="cx-rhyme-step"><span>' + esc(r.k) + '</span><strong>' + esc(r.t) + '</strong><p>' + esc(r.d) + '</p></div>';
+    }).join('') + '</div>';
+    html += '<h3 class="cx-sub-title">常见场景速查</h3><div class="cx-scene-grid">' + SCENES.map(function (s) {
+      return '<div class="cx-scene"><div class="cx-scene-head"><strong>' + esc(s.name) + '</strong><span>' + esc(s.note) + '</span></div>' +
+        '<div class="cx-scene-list">' + s.list.map(function (p) {
+          return '<span class="cx-scene-tag" style="' + catVars(p[1]) + '" title="' + esc(catName(p[1])) + '">' +
+            esc(p[0]) + '<i>' + SHORT[p[1]] + '</i></span>';
+        }).join('') + '</div></div>';
+    }).join('') + '</div>';
+    box.innerHTML = html;
+  }
+
+  /* ===================== 6. 物品生命旅程数据（6 段，每段 5 步） ===================== */
+  const JOURNEYS = [
+    {
+      id: 'bottle', name: '塑料饮料瓶', cat: 'recyclable',
+      lead: '一只被正确投放的 PET 瓶，最终可能变成一件新衣服的纤维。',
+      steps: [
+        { t: '投入蓝色桶', d: '倒空残液、取下瓶盖、踩扁减容，避免残液污染同一批可回收物。' },
+        { t: '收运与分拣', d: '按材质分选：PET 瓶身与 PP 瓶盖被分开，标签纸单独处理。' },
+        { t: '清洗与破碎', d: '去除污渍与胶黏剂后，破碎成洁净的 PET 碎片。' },
+        { t: '再生造粒 / 纺丝', d: '碎片熔融造粒，或进一步拉丝成为涤纶再生纤维。' },
+        { t: '回到生活', d: '变成再生包装、涤纶面料、背包或填充棉，开启第二次生命。' }
+      ],
+      gain: '回收 1 个塑料饮料瓶约可减排 0.06 kg CO₂ 当量（本项目采用的科普示意值）。',
+      wrong: '若混入其他垃圾，通常进入焚烧或填埋：材料无法回到生产循环，自然降解还可能持续数百年。'
+    },
+    {
+      id: 'can', name: '易拉罐', cat: 'recyclable',
+      lead: '铝几乎可以无限次重熔，而再生铝的能耗只有原生铝的约 5%。',
+      steps: [
+        { t: '投入蓝色桶', d: '倒空饮料、简单沥干、压扁减容后投放。' },
+        { t: '磁选与涡电流分选', d: '铁罐被磁选吸出，铝罐由涡电流分选设备分离。' },
+        { t: '脱漆与重熔', d: '去除表面涂层与油墨后，送入熔炉重熔成铝液。' },
+        { t: '铸成铝锭', d: '铝液浇铸成锭，成分与新铝几乎没有差别。' },
+        { t: '变成新易拉罐', d: '轧制成薄板、冲压成型，重新回到货架上。' }
+      ],
+      gain: '用废铝重熔的能耗约为从铝土矿制取原生铝的 5%，且铝可无限次循环使用。',
+      wrong: '若被填埋，铝罐需要上百年才降解，同时浪费了本可反复利用的高品质金属。'
+    },
+    {
+      id: 'paper', name: '快递纸箱', cat: 'recyclable',
+      lead: '瓦楞纸的纤维可以多次打浆再生，前提是别被油污毁掉。',
+      steps: [
+        { t: '投入蓝色桶', d: '拆平、去掉胶带与面单，叠放整齐，保持干燥。' },
+        { t: '打包与运输', d: '压缩打包后送造纸厂，与报纸、办公纸分级堆放。' },
+        { t: '碎浆与除杂', d: '加水碎解成纸浆，筛除塑料膜、订书钉与胶带残渣。' },
+        { t: '脱墨与抄纸', d: '浮选脱墨、漂白后，在网部重新抄造成纸幅。' },
+        { t: '变成新纸箱', d: '复瓦、模切、印刷，成为下一个包裹的外箱。' }
+      ],
+      gain: '回收 1 吨废纸约相当于保护十余棵成年树木，并显著节省制浆用水。',
+      wrong: '被油污或汤汁浸透的纸箱纤维已受污染，只能按其他垃圾处理，白白损失一次再生机会。'
+    },
+    {
+      id: 'peel', name: '香蕉皮', cat: 'kitchen',
+      lead: '厨余不是「垃圾」，而是可以变成沼气和有机肥的生物质资源。',
+      steps: [
+        { t: '投入绿色桶', d: '去掉外面套的塑料袋，沥干水分后投放。' },
+        { t: '破袋与除杂', d: '收运后破袋，筛出误混入的塑料袋、餐具与瓶盖。' },
+        { t: '厌氧发酵', d: '在密闭罐中由微生物分解，产生以甲烷为主的沼气。' },
+        { t: '沼气利用', d: '沼气可发电或供热，并入厂区能源系统。' },
+        { t: '沼渣堆肥', d: '剩余物经好氧堆肥成为有机肥，回到土壤与农田。' }
+      ],
+      gain: '厨余单独收运能降低焚烧含水率、减少渗滤液，并把有机质转化为能源与肥料。',
+      wrong: '若混进塑料袋或混入其他垃圾，会缠绕分拣设备、降低堆肥品质，整批料可能被拒收。'
+    },
+    {
+      id: 'battery', name: '废电池', cat: 'hazardous',
+      lead: '有害垃圾不是为了「扔掉」，而是为了让危险成分走专门的处理线。',
+      steps: [
+        { t: '投入红色桶', d: '保持完整、贴住电极，投入有害垃圾桶或专用回收箱。' },
+        { t: '分类与安全暂存', d: '按锂电池、镍氢、纽扣电池等分类，防短路、防挤压。' },
+        { t: '放电与拆解', d: '在受控环境下放电、拆解，避免起火与电解液泄漏。' },
+        { t: '湿法 / 火法冶金', d: '提取镍、钴、锂、锰等有价金属，净化电解液。' },
+        { t: '回到电池材料', d: '回收金属重新制备正极材料，进入新电池的生产。' }
+      ],
+      gain: '1 节纽扣电池泄漏可污染约 60 万升水，单独回收是阻断重金属进入环境的关键一步。',
+      wrong: '若随普通垃圾填埋，重金属会随渗滤液进入土壤与地下水；破损锂电池还有热失控起火风险。'
+    },
+    {
+      id: 'cup', name: '奶茶杯', cat: 'other',
+      lead: '一个反面案例：为什么「看起来像纸」的杯子，多数只能投灰色桶。',
+      steps: [
+        { t: '倒净残液', d: '取出吸管与珍珠，尽量沥干，避免污染其他垃圾。' },
+        { t: '覆膜难分离', d: '杯内壁 PE 淋膜让纸与塑紧紧贴合，普通纸厂无法直接打浆。' },
+        { t: '回收价值低', d: '残糖、奶渍与复合材质叠加，清洗分离的成本高于材料价值。' },
+        { t: '按其他垃圾收运', d: '多数城市按灰色桶投放，进入焚烧或填埋系统。' },
+        { t: '资源到此为止', d: '纸纤维与塑料膜都没能回到各自的循环，一次性生命周期结束。' }
+      ],
+      gain: '若本地明确设了「清洗后回收」渠道，洗干净再投可回收物，才是更好的结局。',
+      wrong: '把它当可回收物直接投蓝桶，反而会污染整批废纸；带残液时污染更严重。自带杯是最有效的减量方式。'
+    }
+  ];
+
+  /* ===================== 7. 垃圾图鉴 ===================== */
+  let gxFilter = 'all';
+
+  function openInEncyclopedia(name, expand) {
+    cxFilter = 'all';
+    cxKeyword = name;
+    const s = $('cxSearch');
+    if (s) s.value = name;
+    renderFilters();
+    renderEncyclopedia();
+    switchTab('encyclopedia');
+    if (expand) {
+      document.querySelectorAll('#cxGrid .cx-item').forEach(function (d) {
+        if (d.getAttribute('data-cx-name') === name) d.open = true;
+      });
+    } else {
+      const c = $('cxCount');
+      if (c) c.textContent = '已定位到「' + name + '」，点开这条百科即可点亮图鉴。';
+    }
+    const sec = $('cxSection');
+    if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function renderGallery() {
+    const box = $('cx-gallery');
+    if (!box) return;
+    const total = ENCYCLOPEDIA.length;
+    const got = ENCYCLOPEDIA.filter(function (it) { return !!unlocked[it.name]; }).length;
+    const pct = Math.round(got / total * 100);
+    const shown = ENCYCLOPEDIA.filter(function (it) {
+      const has = !!unlocked[it.name];
+      const rk = rarityOf(it.name).key;
+      if (gxFilter === 'got') return has;
+      if (gxFilter === 'todo') return !has;
+      if (gxFilter === 'special') return rk !== 'common';
+      return true;
+    });
+    const chips = [
+      { id: 'all', name: '全部 ' + total },
+      { id: 'got', name: '已点亮 ' + got },
+      { id: 'todo', name: '待收集 ' + (total - got) },
+      { id: 'special', name: '易错 / 冷门' }
+    ];
+    let html = '<div class="gx-summary">' +
+      '<div class="gx-summary-main"><span class="gx-summary-kicker">我的垃圾图鉴</span>' +
+      '<div class="gx-summary-num">' + got + '<span> / ' + total + '</span></div>' +
+      '<strong>' + titleOf(got) + '</strong></div>' +
+      '<div class="gx-summary-side">' +
+        '<div class="gx-progress"><i style="width:' + pct + '%"></i></div>' +
+        '<p>已收集 ' + pct + '%　·　还差 ' + (total - got) + ' 枚集齐图鉴</p>' +
+        '<p class="tiny">点开百科条目、答对测验、或完成一次识别 / 查询，都会点亮对应图鉴。</p>' +
+      '</div></div>' +
+      '<div class="gx-toolbar"><div class="cx-filters">' + chips.map(function (c) {
+        return '<button class="cx-chip' + (gxFilter === c.id ? ' active' : '') +
+          '" data-gx-filter="' + c.id + '">' + esc(c.name) + '</button>';
+      }).join('') + '</div><button class="btn btn-small" id="gxReset">重置收集进度</button></div>' +
+      '<div class="gx-grid">' + shown.map(function (it) {
+        const u = unlocked[it.name];
+        const rk = rarityOf(it.name);
+        if (!u) {
+          return '<button class="gx-card todo" data-gx-item="' + esc(it.name) + '">' +
+            '<span class="gx-card-top"><span class="gx-rarity ' + rk.key + '">' + rk.label + '</span><span class="gx-lock">?</span></span>' +
+            '<span class="gx-card-icon">?</span>' +
+            '<strong>尚未发现</strong>' +
+            '<span class="gx-card-cat">' + esc(catName(it.cat)) + ' · ' + esc(catBadge(it.cat)) + '桶</span>' +
+            '<span class="gx-card-meta">点我去百科，展开即点亮</span></button>';
+        }
+        const d = new Date(u.ts);
+        const stamp = (d.getMonth() + 1) + '/' + d.getDate();
+        return '<button class="gx-card got" data-gx-item="' + esc(it.name) + '" style="' + catVars(it.cat) + '">' +
+          '<span class="gx-card-top"><span class="gx-rarity ' + rk.key + '">' + rk.label + '</span><span class="gx-check">✓</span></span>' +
+          '<span class="gx-card-icon">' + SHORT[it.cat] + '</span>' +
+          '<strong>' + esc(it.name) + '</strong>' +
+          '<span class="gx-card-cat">' + esc(catName(it.cat)) + ' · ' + esc(catBadge(it.cat)) + '桶</span>' +
+          '<span class="gx-card-meta">' + stamp + ' · ' + esc(u.via || '探索发现') + '</span></button>';
+      }).join('') + '</div>' +
+      (shown.length ? '' : '<div class="cx-empty">这个筛选下暂时没有条目，换个条件看看。</div>') +
+      '<p class="tiny">图鉴进度只保存在本机浏览器，清除站点数据或更换设备会丢失；重置后保留 3 枚初始伙伴。</p>';
+
+    box.innerHTML = html;
+    box.querySelectorAll('[data-gx-filter]').forEach(function (b) {
+      b.addEventListener('click', function () { gxFilter = b.getAttribute('data-gx-filter'); renderGallery(); });
+    });
+    box.querySelectorAll('[data-gx-item]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        openInEncyclopedia(b.getAttribute('data-gx-item'), b.classList.contains('got'));
+      });
+    });
+    const reset = $('gxReset');
+    if (reset) reset.addEventListener('click', function () {
+      if (!window.confirm('确定清空图鉴收集进度吗？此操作不可撤销，将只保留 3 枚初始伙伴。')) return;
+      unlocked = {};
+      ensureStarters();
+      renderGallery();
+    });
+  }
+
+  /* ===================== 8. 物品生命旅程交互 ===================== */
+  let jnIndex = 0, jnStep = 0, jnTimer = null;
+
+  function stopJourney() {
+    if (jnTimer) { clearInterval(jnTimer); jnTimer = null; }
+  }
+
+  function renderJourney() {
+    const box = $('cx-journey');
+    if (!box) return;
+    stopJourney();
+    const j = JOURNEYS[jnIndex];
+    box.innerHTML = '<p class="cx-intro">选一件物品，跟着它走完从投放到再生的全过程。点击节点可跳步，也可以让它自动播放。</p>' +
+      '<div class="jn-picker">' + JOURNEYS.map(function (x, i) {
+        return '<button class="jn-chip' + (i === jnIndex ? ' active' : '') + '" data-jn-pick="' + i + '" style="' + catVars(x.cat) + '">' +
+          '<i>' + SHORT[x.cat] + '</i>' + esc(x.name) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="jn-stage" id="jnStage">' +
+        '<div class="jn-head"><div><span class="jn-badge" style="' + catVars(j.cat) + '">' + esc(catName(j.cat)) + ' · ' + esc(catBadge(j.cat)) + '桶</span>' +
+        '<h3>' + esc(j.name) + ' 的生命旅程</h3></div><span class="jn-count">共 ' + j.steps.length + ' 步</span></div>' +
+        '<p class="jn-lead">' + esc(j.lead) + '</p>' +
+        '<div class="jn-progress"><i id="jnProgressBar"></i></div>' +
+        '<div class="jn-track" id="jnTrack">' + j.steps.map(function (s, i) {
+          return '<button class="jn-node" data-jn-step="' + i + '"><i>' + (i + 1) + '</i><span>' + esc(s.t) + '</span></button>';
+        }).join('') + '</div>' +
+        '<div class="jn-detail" id="jnDetail"></div>' +
+        '<div class="jn-nav"><button class="btn btn-small" id="jnPrev">上一步</button>' +
+        '<button class="btn btn-small" id="jnAuto">自动播放</button>' +
+        '<button class="btn btn-primary btn-small" id="jnNext">下一步</button></div>' +
+      '</div>' +
+      '<div class="jn-outcomes">' +
+        '<div class="jn-outcome good"><strong>正确投放的收益</strong><p>' + esc(j.gain) + '</p></div>' +
+        '<div class="jn-outcome bad"><strong>投错了会怎样</strong><p>' + esc(j.wrong) + '</p></div>' +
+      '</div>';
+
+    box.querySelectorAll('[data-jn-pick]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        jnIndex = parseInt(b.getAttribute('data-jn-pick'), 10);
+        jnStep = 0;
+        renderJourney();
+      });
+    });
+    box.querySelectorAll('[data-jn-step]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        stopJourney();
+        jnStep = parseInt(b.getAttribute('data-jn-step'), 10);
+        updateJourney();
+      });
+    });
+    const prev = $('jnPrev'), next = $('jnNext'), auto = $('jnAuto');
+    if (prev) prev.addEventListener('click', function () {
+      stopJourney(); if (jnStep > 0) jnStep -= 1; updateJourney();
+    });
+    if (next) next.addEventListener('click', function () {
+      stopJourney();
+      const j2 = JOURNEYS[jnIndex];
+      jnStep = jnStep >= j2.steps.length - 1 ? 0 : jnStep + 1;
+      updateJourney();
+    });
+    if (auto) auto.addEventListener('click', function () {
+      if (jnTimer) { stopJourney(); updateJourney(); return; }
+      const j2 = JOURNEYS[jnIndex];
+      if (jnStep >= j2.steps.length - 1) jnStep = 0;
+      jnTimer = setInterval(function () {
+        if (jnStep >= j2.steps.length - 1) { stopJourney(); updateJourney(); return; }
+        jnStep += 1; updateJourney();
+      }, 1100);
+      updateJourney();
+    });
+    updateJourney();
+  }
+
+  function updateJourney() {
+    const j = JOURNEYS[jnIndex];
+    const s = j.steps[jnStep];
+    const detail = $('jnDetail');
+    if (detail) {
+      detail.innerHTML = '<span class="jn-step-no">' + String(jnStep + 1).padStart(2, '0') + '</span>' +
+        '<div><span class="jn-step-count">第 ' + (jnStep + 1) + ' / ' + j.steps.length + ' 步</span>' +
+        '<h4>' + esc(s.t) + '</h4><p>' + esc(s.d) + '</p></div>';
+    }
+    document.querySelectorAll('#jnTrack .jn-node').forEach(function (n, i) {
+      n.classList.toggle('active', i === jnStep);
+      n.classList.toggle('done', i < jnStep);
+    });
+    const bar = $('jnProgressBar');
+    if (bar) bar.style.width = Math.round((jnStep + 1) / j.steps.length * 100) + '%';
+    const prev = $('jnPrev'), next = $('jnNext'), auto = $('jnAuto');
+    if (prev) prev.disabled = jnStep === 0;
+    if (next) next.textContent = jnStep >= j.steps.length - 1 ? '再走一遍' : '下一步';
+    if (auto) auto.textContent = jnTimer ? '暂停播放' : '自动播放';
+  }
+
+  /* ===================== 9. 我的分类成长报告 ===================== */
+  function growthLevel(n) {
+    if (n >= 30) return '分类达人';
+    if (n >= 15) return '环保行动派';
+    if (n >= 5) return '绿色观察员';
+    if (n >= 1) return '分类新芽';
+    return '环保新芽';
+  }
+
+  function growthSummary() {
+    const records = readJSON('eco.records.v1', []);
+    const list = Array.isArray(records) ? records : [];
+    const ITEMS = (window.ECO_DATA && window.ECO_DATA.ITEMS) || {};
+    let co2 = 0, confSum = 0, confN = 0, fixed = 0;
+    const catCount = { recyclable: 0, hazardous: 0, kitchen: 0, other: 0 };
+    const confused = {};
+    list.forEach(function (r) {
+      if (!r) return;
+      if (catCount[r.cat] !== undefined) catCount[r.cat] += 1;
+      const it = ITEMS[r.item];
+      if (it && typeof it.co2 === 'number') co2 += it.co2;
+      if (typeof r.conf === 'number') { confSum += r.conf; confN += 1; }
+      if (r.fixed) { fixed += 1; confused[r.item] = (confused[r.item] || 0) + 1; }
+    });
+    const topConfused = Object.keys(confused).sort(function (a, b) { return confused[b] - confused[a]; }).slice(0, 3);
+    const now = new Date(); now.setHours(0, 0, 0, 0);
+    const days = [];
+    for (let i = 6; i >= 0; i -= 1) {
+      const day = new Date(now.getTime() - i * 86400000);
+      days.push({ label: (day.getMonth() + 1) + '/' + day.getDate(), from: day.getTime(), n: 0 });
+    }
+    list.forEach(function (r) {
+      if (!r || typeof r.ts !== 'number') return;
+      for (let i = 0; i < days.length; i += 1) {
+        if (r.ts >= days[i].from && r.ts < days[i].from + 86400000) { days[i].n += 1; break; }
+      }
+    });
+    return {
+      total: list.length, fixed: fixed, avgConf: confN ? confSum / confN : null,
+      co2: co2, catCount: catCount, topConfused: topConfused,
+      confusedMap: confused, days: days, maxDay: Math.max.apply(null, days.map(function (d) { return d.n; }).concat([1]))
+    };
+  }
+
+  function growthText(s) {
+    const lines = [
+      '【绿投 · 我的分类成长报告】',
+      '等级：' + growthLevel(s.total),
+      '累计识别 / 查询：' + s.total + ' 次',
+      '人工纠错：' + s.fixed + ' 次',
+      '平均置信度：' + (s.avgConf === null ? '—' : Math.round(s.avgConf * 100) + '%'),
+      '估算减排：' + s.co2.toFixed(2) + ' kg CO₂（约等于正确回收 ' + Math.round(s.co2 / 0.06) + ' 个塑料饮料瓶）',
+      '四分类占比：' + ORDER.map(function (c) { return catName(c) + ' ' + s.catCount[c]; }).join(' / '),
+      s.topConfused.length ? '最常纠正：' + s.topConfused.join('、') : '最常纠正：暂无纠错记录',
+      '数据仅保存在本机浏览器，未上传任何服务器；减排为科普示意值，不作核算依据。'
+    ];
+    return lines.join('\n');
+  }
+
+  function flashBtn(id, text) {
+    const b = $(id);
+    if (!b) return;
+    const old = b.getAttribute('data-gr-label') || b.textContent;
+    b.setAttribute('data-gr-label', old);
+    b.textContent = text;
+    setTimeout(function () { b.textContent = old; }, 1800);
+  }
+
+  function copyGrowthText(s) {
+    const text = growthText(s);
+    function fallback() {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed'; ta.style.left = '-9999px';
+        document.body.appendChild(ta); ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        return ok;
+      } catch (e) { return false; }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(
+        function () { flashBtn('grCopy', '已复制 ✓'); },
+        function () { flashBtn('grCopy', fallback() ? '已复制 ✓' : '复制失败，请手动选择'); }
+      );
+    } else {
+      flashBtn('grCopy', fallback() ? '已复制 ✓' : '复制失败，请手动选择');
+    }
+  }
+
+  function renderGrowth() {
+    const box = $('growthBody');
+    if (!box) return;
+    const s = growthSummary();
+    if (!s.total) {
+      box.innerHTML = '<div class="gr-empty">' +
+        '<div class="gr-empty-leaf" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M10 54C10 28 26 10 58 10c0 30-16 46-42 46-4 0-6-2-6-6Z" fill="#2e9e63" fill-opacity=".18"/><path d="M10 54C22 38 34 26 52 16" stroke="#1b7b47" stroke-width="3" fill="none" stroke-linecap="round"/></svg></div>' +
+        '<h3>你的成长报告还是一张白纸</h3>' +
+        '<p>完成一次识别、手动查询或演示样例，这里就会根据你的本机记录生成专属报告：等级、分类习惯、常混淆物品与环保等效。</p>' +
+        '<div class="gr-empty-actions"><button class="btn btn-primary" id="grGoQuery">去做一次手动查询</button>' +
+        '<button class="btn" id="grGoQuiz">先玩分类小测验</button></div>' +
+        '<p class="tiny">报告只读本机 localStorage，不会上传任何数据，也不会编造不存在的记录。</p></div>';
+      const q = $('grGoQuery'), z = $('grGoQuiz');
+      if (q) q.addEventListener('click', function () {
+        const t = document.querySelector('[data-tab="manual"]');
+        if (t) t.click();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      if (z) z.addEventListener('click', function () {
+        switchTab('quiz');
+        const sec = $('cxSection');
+        if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      return;
+    }
+
+    const bottles = Math.round(s.co2 / 0.06);
+    const advice = s.topConfused.length
+      ? '你最常纠正的是「' + s.topConfused[0] + '」。建议去「分类百科」展开它，把「为什么这么分」读一遍 —— 这正是图鉴点亮最快的方式。'
+      : (s.total < 5
+        ? '记录还不多。试着覆盖四种不同类别的物品，报告里的占比与活跃度会更完整。'
+        : '最近没有重复纠错，分类习惯比较稳定。可以挑战「分类小测验」或集齐易错图鉴，继续进阶。');
+
+    box.innerHTML = '<div class="gr-hero">' +
+        '<div><span class="gr-level">当前等级 · ' + growthLevel(s.total) + '</span>' +
+        '<h3>你的分类成长报告</h3>' +
+        '<p>基于本机 ' + s.total + ' 条识别 / 查询记录（含演示样例）实时生成，数据只保存在这台电脑。</p></div>' +
+        '<div class="gr-hero-mark" aria-hidden="true">' + growthLevel(s.total).slice(0, 2) + '</div>' +
+      '</div>' +
+      '<div class="gr-metrics">' +
+        '<div class="gr-metric"><span>累计分类</span><strong>' + s.total + '</strong><em>次</em></div>' +
+        '<div class="gr-metric"><span>人工纠错</span><strong>' + s.fixed + '</strong><em>次</em></div>' +
+        '<div class="gr-metric"><span>平均置信度</span><strong>' + (s.avgConf === null ? '—' : Math.round(s.avgConf * 100) + '%') + '</strong><em></em></div>' +
+        '<div class="gr-metric"><span>估算减排</span><strong>' + s.co2.toFixed(2) + '</strong><em>kg CO₂</em></div>' +
+      '</div>' +
+      '<div class="gr-grid">' +
+        '<div class="gr-panel"><h3>四分类占比</h3>' + ORDER.map(function (c) {
+          const n = s.catCount[c], p = Math.round(n / s.total * 100);
+          return '<div class="gr-bar-row" style="' + catVars(c) + '"><span class="gr-bar-label">' + esc(catName(c)) + '</span>' +
+            '<span class="gr-bar"><i style="width:' + p + '%"></i></span><b>' + n + ' · ' + p + '%</b></div>';
+        }).join('') + '</div>' +
+        '<div class="gr-panel"><h3>近 7 天活跃度</h3><div class="gr-week">' + s.days.map(function (d) {
+          const h = Math.round(d.n / s.maxDay * 100);
+          return '<div class="gr-week-col"><span class="gr-week-num">' + (d.n || '') + '</span>' +
+            '<span class="gr-week-bar"><i style="height:' + (d.n ? Math.max(h, 8) : 0) + '%"></i></span>' +
+            '<span class="gr-week-label">' + esc(d.label) + '</span></div>';
+        }).join('') + '</div></div>' +
+      '</div>' +
+      '<div class="gr-grid">' +
+        '<div class="gr-panel"><h3>最容易认错的物品</h3>' + (s.topConfused.length
+          ? '<div class="gr-confused">' + s.topConfused.map(function (n, i) {
+              return '<div><span class="gr-rank">' + (i + 1) + '</span><strong>' + esc(n) + '</strong><span>纠正 ' + s.confusedMap[n] + ' 次</span></div>';
+            }).join('') + '</div>'
+          : '<p class="cx-intro">还没有人工纠错记录。纠错是作品从你的判断中学习的方式，也是报告里最真实的信号。</p>') + '</div>' +
+        '<div class="gr-panel"><h3>环保等效与建议</h3>' +
+          '<div class="gr-equiv"><strong>' + bottles + '</strong><span>个塑料饮料瓶</span>' +
+          '<p>按本项目 0.06 kg CO₂ / 瓶的科普口径折算，累计减排约相当于正确回收这么多个瓶子。</p></div>' +
+          '<div class="gr-advice"><strong>给你的一条建议</strong><p>' + esc(advice) + '</p></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="gr-actions"><button class="btn btn-small" id="grCopy">复制报告摘要</button>' +
+      '<button class="btn btn-small" id="grRefresh">刷新报告</button>' +
+      '<span class="tiny">完成新的识别或纠错后点「刷新报告」即可更新；切换回页面时也会自动刷新。</span></div>';
+
+    const cp = $('grCopy'), rf = $('grRefresh');
+    if (cp) cp.addEventListener('click', function () { copyGrowthText(s); });
+    if (rf) rf.addEventListener('click', function () { renderGrowth(); flashBtn('grRefresh', '已刷新 ✓'); });
+  }
+
+  /* ===================== 标签页切换 ===================== */
+  const PANELS = ['encyclopedia', 'gallery', 'journey', 'traps', 'quiz', 'facts', 'scenes'];
+
+  function switchTab(name) {
+    if (PANELS.indexOf(name) < 0) return;
+    /* 离开旅程标签时停掉自动播放，并同步按钮文字，避免显示「暂停」却没在播 */
+    stopJourney();
+    if (typeof updateJourney === 'function' && $('jnAuto')) updateJourney();
+    document.querySelectorAll('[data-cx-tab]').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-cx-tab') === name);
+      b.setAttribute('aria-selected', b.getAttribute('data-cx-tab') === name ? 'true' : 'false');
+    });
+    PANELS.forEach(function (p) {
+      const el = $('cx-' + p);
+      if (el) el.hidden = (p !== name);
+    });
+  }
+
+  function bindTabs() {
+    document.querySelectorAll('[data-cx-tab]').forEach(function (b) {
+      b.addEventListener('click', function () { switchTab(b.getAttribute('data-cx-tab')); });
+    });
+    /* 速览条的快捷入口：切到对应标签页并滚动到知识馆 */
+    document.querySelectorAll('[data-cx-jump]').forEach(function (a) {
+      a.addEventListener('click', function () {
+        switchTab(a.getAttribute('data-cx-jump'));
+      });
+    });
+  }
+
+  function bindSearch() {
+    const s = $('cxSearch');
+    if (!s) return;
+    s.addEventListener('input', function () { cxKeyword = s.value; renderEncyclopedia(); });
+  }
+
+  /* ===================== 初始化 ===================== */
+  function init() {
+    if (!$('cxSection')) return;   /* 容器不存在时静默跳过，绝不抛错影响主逻辑 */
+    try {
+      ensureStarters();
+      syncGalleryFromRecords();
+      renderStats();
+      renderFilters();
+      renderEncyclopedia();
+      renderTraps();
+      renderQuiz();
+      renderFacts();
+      renderScenes();
+      renderGallery();
+      renderJourney();
+      renderGrowth();
+      bindTabs();
+      bindSearch();
+      switchTab('encyclopedia');
+      /* 用户完成识别后切回页面，成长报告自动读到最新记录 */
+      window.addEventListener('focus', function () { renderGrowth(); });
+    } catch (e) {
+      /* 内容模块出问题也不应拖垮整页：仅在本区块内提示 */
+      const box = $('cxSection');
+      if (box) {
+        const p = document.createElement('p');
+        p.className = 'cx-empty';
+        p.textContent = '知识馆内容加载失败，但识别与统计功能不受影响。';
+        box.appendChild(p);
+      }
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+
+  return {
+    counts: {
+      encyclopedia: ENCYCLOPEDIA.length, traps: TRAPS.length,
+      quiz: QUIZ.length, facts: FACTS.length, scenes: SCENES.length,
+      journeys: JOURNEYS.length, gallery: ENCYCLOPEDIA.length
+    },
+    switchTab: switchTab,
+    renderGallery: renderGallery,
+    renderGrowth: renderGrowth
+  };
+})();
+
+
+/* ===== js/app.js ===== */
+/* 绿投 · 智能垃圾分类助手 —— 主逻辑
+ * 模块：本地存储 / 模型加载 / 识别流程 / 状态机订阅 / 结果渲染 / 纠错闭环 / 统计 / 导出
+ */
+(function () {
+  'use strict';
+
+  const D = window.ECO_DATA;
+  const M = window.EcoMachine;
+  const E = window.EcoEval;
+  /* 核心识别库与权重随项目提供，本地优先，避免评审网络下 CDN 不可达。
+     仅当 assets/vendor 缺失（例如只复制 index.html）时才回退到 unpkg。 */
+  const LOCAL = {
+    tf: 'assets/vendor/tf.min.js',
+    coco: 'assets/vendor/coco-ssd.min.js',
+    mobilenet: 'assets/vendor/mobilenet.min.js',
+    cocoModel: 'assets/vendor/ssdlite_mobilenet_v2/model.json'
+  };
+  const CDN = {
+    tf: 'https://unpkg.com/@tensorflow/tfjs@4.22.0/dist/tf.min.js',
+    coco: 'https://unpkg.com/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js',
+    mobilenet: 'https://unpkg.com/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js'
+  };
+  const KEY_RECORDS = 'eco.records.v1';
+  const KEY_OVERRIDES = 'eco.overrides.v1';
+  const KEY_FIXES = 'eco.fixes.v1';
+
+  const $ = function (id) { return document.getElementById(id); };
+  const el = {
+    modeBadge: $('modeBadge'), modeNote: $('modeNote'), notice: $('notice'), bootBanner: $('bootBanner'),
+    fileInput: $('fileInput'), fileLabel: $('fileLabel'), cameraBtn: $('cameraBtn'), captureBtn: $('captureBtn'),
+    dropzone: $('dropzone'), video: $('video'), canvas: $('canvas'),
+    enableModelBtn: $('enableModelBtn'), cancelLoadBtn: $('cancelLoadBtn'), modelStatus: $('modelStatus'),
+    stageEmpty: $('stageEmpty'), stageCaption: $('stageCaption'),
+    manualInput: $('manualInput'), manualBtn: $('manualBtn'), quickTags: $('quickTags'),
+    demoGrid: $('demoGrid'), threshold: $('threshold'), thresholdValue: $('thresholdValue'),
+    compareMode: $('compareMode'), modelInfo: $('modelInfo'),
+    resultEmpty: $('resultEmpty'), resultBody: $('resultBody'), resetBtn: $('resetBtn'),
+    stateName: $('stateName'), stateUi: $('stateUi'), stateLog: $('stateLog'),
+    metricTotal: $('metricTotal'), metricConf: $('metricConf'),
+    metricFix: $('metricFix'), metricCo2: $('metricCo2'),
+    catBars: $('catBars'), weekBars: $('weekBars'), exportBtn: $('exportBtn'),
+    correctModal: $('correctModal'), modalNote: $('modalNote'), catOptions: $('catOptions'),
+    cancelCorrect: $('cancelCorrect'), closeCorrect: $('closeCorrect'), saveCorrect: $('saveCorrect'),
+    aboutItemCount: $('aboutItemCount'), aboutCocoCount: $('aboutCocoCount'),
+    camHint: $('camHint'),
+    evalSection: $('evalSection'), evalSource: $('evalSource'),
+    evalDemoBtn: $('evalDemoBtn'), evalRealBtn: $('evalRealBtn'), evalRefreshBtn: $('evalRefreshBtn'),
+    evalChain: $('evalChain'), evalCurve: $('evalCurve'), evalMetrics: $('evalMetrics'),
+    evalCompare: $('evalCompare'), evalFlow: $('evalFlow'), evalMachine: $('evalMachine'),
+    evalThreshold: $('evalThreshold'), evalThresholdValue: $('evalThresholdValue')
+  };
+
+  const ctx = el.canvas.getContext('2d');
+  const machine = M.create({ threshold: parseFloat(el.threshold.value) });
+  let mode = 'loading';           // loading | live | demo
+  let cocoModel = null;
+  let mobileModel = null;
+  let records = readJSON(KEY_RECORDS, []);
+  let overrides = readJSON(KEY_OVERRIDES, {});
+  let fixes = readJSON(KEY_FIXES, 0);
+  let currentResult = null;
+  let selectedCat = null;
+  let cameraStream = null;
+  let modelLoading = false;
+  let loadToken = 0;             // 加载代际：取消或超时后，迟到的结果一律丢弃
+  let evalUseDemo = false;       // 评测面板是否临时切换到明确标注的模拟样本
+  let demoMachine = null;        // 状态机演示用的独立实例，绝不改动主流程状态
+
+  function readJSON(key, fallback) {
+    try { const v = JSON.parse(localStorage.getItem(key)); return v === null ? fallback : v; }
+    catch (e) { return fallback; }
+  }
+  function save(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* 隐私模式下忽略 */ }
+  }
+  function pct(v) { return Math.round(v * 100) + '%'; }
+  function esc(s) {
+    const str = String(s == null ? '' : s);
+    return /[",\n]/.test(str) ? '"' + str.replace(/"/g, '""') + '"' : str;
+  }
+
+  /* ---------- 状态机驱动界面 ---------- */
+  machine.subscribe(function (t) {
+    const s = M.STATES[t.state];
+    el.stateName.textContent = s.label;
+    el.stateUi.textContent = s.ui;
+    renderLog();
+
+    /* 弹窗可见性必须与状态机一致：任何非 CORRECT 状态都不允许存在遮罩。
+       这样即便样式层异常，也不会出现首屏被空白对话框锁死的情况。 */
+    if (t.state !== 'CORRECT') el.correctModal.hidden = true;
+
+    const busy = t.state === 'BOOT' || t.state === 'INFERRING';
+    el.manualBtn.disabled = busy;
+    /* 「重新识别」永远可用：识别中它变成取消按钮，是卡住时的强制退出入口 */
+    el.resetBtn.disabled = false;
+    el.resetBtn.textContent = t.state === 'INFERRING' ? '取消识别' : '重新识别';
+    /* 演示模式下不真禁用摄像头按钮：改为可点击并说明原因，避免「点了没反应」被当成卡住 */
+    el.cameraBtn.disabled = busy;
+    el.cameraBtn.classList.toggle('is-disabled', mode === 'demo');
+    el.cameraBtn.title = mode === 'demo'
+      ? '需先启用实时识别；摄像头还要求 HTTPS 或 localhost' : '';
+    el.captureBtn.disabled = busy || mode === 'demo' || !cameraStream;
+    el.fileInput.disabled = busy;
+
+    if (t.state === 'INFERRING') {
+      el.stageCaption.textContent = '正在推理，输入已锁定…';
+    } else if (t.state === 'IDLE') {
+      el.stageCaption.textContent = mode === 'live'
+        ? '摄像头与图片均在本机处理，不会上传到任何服务器。'
+        : '当前为演示模式：手动查询与演示样例可完整体验全部功能。';
+    }
+
+    if (t.state === 'IDLE' && (t.ev === 'AGAIN' || t.ev === 'SAVED' || t.ev === 'CANCEL')) clearResult();
+    if (t.ok && t.ev === 'DONE') renderResult(t.data.result);
+  });
+
+  function renderLog() {
+    el.stateLog.innerHTML = machine.history.slice(0, 8).map(function (h) {
+      if (!h.ok) {
+        return '<div class="bad">× ' + h.time + ' ' + M.STATES[h.from].label + ' + ' + h.ev + ' → 已忽略</div>';
+      }
+      return '<div class="ok">· ' + h.time + ' ' + M.STATES[h.from].label + ' --' + h.ev + '--&gt; ' + M.STATES[h.to].label + '</div>';
+    }).join('');
+  }
+
+  /* ---------- 模型加载（按需启用，全程可取消、可超时） ---------- */
+  /* 任何异步步骤都必须有超时：否则 CDN 或 WebGL 挂起会把页面永远停在加载中 */
+  function withTimeout(promise, ms, label) {
+    let timer;
+    const guard = new Promise(function (_, reject) {
+      timer = setTimeout(function () { reject(new Error(label + '超时')); }, ms);
+    });
+    return Promise.race([promise, guard]).finally(function () { clearTimeout(timer); });
+  }
+
+  function loadScript(src, timeout) {
+    return new Promise(function (resolve, reject) {
+      const s = document.createElement('script');
+      s.src = src; s.async = true;
+      const timer = setTimeout(function () {
+        s.onload = s.onerror = null; s.remove(); reject(new Error('加载超时'));
+      }, timeout);
+      s.onload = function () { clearTimeout(timer); resolve(); };
+      s.onerror = function () {
+        clearTimeout(timer); s.onload = s.onerror = null; s.remove(); reject(new Error('CDN 不可达'));
+      };
+      document.head.appendChild(s);
+    });
+  }
+
+  function loadScriptWithFallback(localSrc, remoteSrc, timeout) {
+    return loadScript(localSrc, timeout).catch(function () {
+      return loadScript(remoteSrc, timeout);
+    });
+  }
+
+  function resetToIdle() {
+    const s = machine.state;
+    if (s === 'BOOT') machine.send('LOADED');
+    else if (s === 'ERROR') { machine.send('AGAIN'); machine.send('LOADED'); }
+    else if (s === 'INFERRING') machine.send('CANCEL');
+    else if (s === 'RESULT' || s === 'LOW' || s === 'CORRECT') machine.send('AGAIN');
+  }
+
+  function setReady(nextMode, note, noticeText) {
+    mode = nextMode;
+    resetToIdle();
+    const demoOnly = nextMode !== 'live';
+    el.modeBadge.textContent = demoOnly ? '演示模式' : '实时识别已就绪';
+    el.modeBadge.classList.toggle('demo', demoOnly);
+    el.modeNote.textContent = note || (demoOnly
+      ? '默认演示模式，需要实时识别请点「启用实时识别」'
+      : 'COCO-SSD 已在本机加载，可拍照或上传图片');
+    el.modelInfo.textContent = demoOnly
+      ? '主模型未启用，当前使用知识库 + 演示数据'
+      : '主模型：COCO-SSD（可框出多个目标）';
+    el.fileLabel.classList.toggle('is-disabled', demoOnly);
+    el.fileLabel.title = demoOnly
+      ? '启用实时识别后才能用图片识别；现在可用「手动查询」或「演示样例」' : '';
+    /* setReady 时 resetToIdle 在 IDLE 下不产生状态转移，订阅不会触发，
+       因此按钮的置灰样式必须在这里同步一次，否则切到 live 后仍像不可用 */
+    el.cameraBtn.classList.toggle('is-disabled', demoOnly);
+    el.cameraBtn.title = demoOnly
+      ? '需先启用实时识别；摄像头还要求 HTTPS 或 localhost' : '';
+    if (el.camHint) el.camHint.textContent = demoOnly
+      ? '摄像头需先点「2 · 识别设置 → 启用实时识别」，且浏览器要求 HTTPS 或 localhost（用 file:// 直接打开时不可用）。'
+      : '实时识别已就绪：点「开启摄像头」即可取景；若仍无法访问，请确认页面是 HTTPS / localhost 并允许摄像头权限。';
+    if (!demoOnly) {
+      el.modelStatus.textContent = '实时识别已就绪：COCO-SSD 在本机运行，可拍照或上传图片。';
+      el.enableModelBtn.textContent = '重新加载模型';
+    }
+    showNotice(noticeText || '');
+    renderStats();
+  }
+
+  function showNotice(text) {
+    if (!text) { el.notice.hidden = true; el.notice.textContent = ''; return; }
+    el.notice.hidden = false; el.notice.textContent = text;
+  }
+
+  /* 默认不加载模型：避免页面一打开就被境外 CDN 或 WebGL 初始化拖住。
+     只有用户主动点「启用实时识别」才发请求，且随时可停止。 */
+  async function enableModel() {
+    if (modelLoading) return;
+    const token = ++loadToken;
+    modelLoading = true;
+    el.enableModelBtn.disabled = true;
+    el.cancelLoadBtn.hidden = false;
+    el.modelStatus.textContent = '正在下载识别组件…（首次需联网，可随时点「停止加载」）';
+    el.modeNote.textContent = '正在准备实时识别模型，演示功能仍可正常使用…';
+    try {
+      await loadScriptWithFallback(LOCAL.tf, CDN.tf, 8000);
+      if (token !== loadToken) return;
+      await loadScriptWithFallback(LOCAL.coco, CDN.coco, 8000);
+      if (token !== loadToken) return;
+      if (typeof window.tf === 'undefined' || typeof window.cocoSsd === 'undefined') {
+        throw new Error('组件未就绪');
+      }
+      el.modelStatus.textContent = '组件已就绪，正在加载本地模型权重…';
+      let m;
+      try {
+        m = await withTimeout(
+          window.cocoSsd.load({ base: 'lite_mobilenet_v2', modelUrl: LOCAL.cocoModel }),
+          30000, '本地模型权重加载');
+      } catch (localError) {
+        if (token !== loadToken) return;
+        el.modelStatus.textContent = '本地模型不可用，正在尝试远程权重…';
+        m = await withTimeout(
+          window.cocoSsd.load({ base: 'lite_mobilenet_v2' }),
+          20000, '远程模型权重加载');
+      }
+      if (token !== loadToken || !m) return;   // 已被取消，迟到结果直接丢弃
+      cocoModel = m;
+      setReady('live');
+    } catch (e) {
+      if (token !== loadToken) return;
+      el.modelStatus.textContent = '模型未就绪：' + e.message + '。已保持在演示模式，所有功能仍可使用。';
+      el.modeNote.textContent = '模型不可用，手动查询与样例照常可用';
+      showNotice('实时识别未启用（' + e.message + '）。当前为演示模式：手动查询、演示样例、投放知识库、人工纠错与统计均可正常使用，稍后可再点「启用实时识别」重试。');
+    } finally {
+      if (token === loadToken) {
+        modelLoading = false;
+        el.enableModelBtn.disabled = false;
+        el.cancelLoadBtn.hidden = true;
+      }
+    }
+  }
+
+  function cancelLoad() {
+    if (!modelLoading) return;
+    loadToken += 1;                 // 让进行中的加载结果失效
+    modelLoading = false;
+    el.enableModelBtn.disabled = false;
+    el.cancelLoadBtn.hidden = true;
+    el.modelStatus.textContent = '已停止加载，保持演示模式；页面不会卡在加载状态。';
+    el.modeNote.textContent = '默认演示模式，需要实时识别请点「启用实时识别」';
+    showNotice('已停止加载模型，页面保持演示模式，所有功能仍可使用。');
+  }
+
+  async function ensureMobileNet() {
+    if (mobileModel) return mobileModel;
+    try {
+      await loadScriptWithFallback(LOCAL.mobilenet, CDN.mobilenet, 8000);
+      if (typeof window.mobilenet === 'undefined') return null;
+      mobileModel = await withTimeout(
+        window.mobilenet.load({ version: 2, alpha: 0.5 }), 15000, 'MobileNet 加载');
+      return mobileModel;
+    } catch (e) { return null; }
+  }
+
+  /* ---------- 识别流程 ---------- */
+  function beginJob() {
+    /* 允许在结果页 / 低置信度 / 校正页直接发起下一次识别：先合法地回到待机 */
+    if (!machine.can('SUBMIT')) {
+      const s = machine.state;
+      if (s === 'RESULT' || s === 'LOW' || s === 'CORRECT') machine.send('AGAIN');
+      else if (s === 'ERROR') { machine.send('AGAIN'); machine.send('LOADED'); }
+      else if (s === 'INFERRING') machine.send('CANCEL');
+      else if (s === 'BOOT') machine.send('LOADED');
+    }
+    if (!machine.can('SUBMIT')) return null;
+    machine.send('SUBMIT');
+    return machine.requestId;
+  }
+
+  function buildResult(item, conf, source, extra) {
+    const r = {
+      item: item, conf: conf, source: source,
+      overridden: false, compare: null, boxes: [], low: false
+    };
+    if (overrides[item.name]) {
+      r.overridden = true;
+      r.item = Object.assign({}, item, { cat: overrides[item.name] });
+    }
+    if (extra) Object.assign(r, extra);
+    return r;
+  }
+
+  function finishJob(id, result) {
+    if (id !== null && id !== machine.requestId) return false;   // 丢弃迟到的旧结果
+    /* 以状态机是否接受为准：被拒绝的转移不写记录 */
+    if (!machine.send('DONE', { conf: result.conf, result: result })) return false;
+    result.low = machine.state === 'LOW';
+    /* 旧版本记录没有 model / ms / tops 等字段，评测层会用默认值兼容 */
+    const rec = {
+      ts: Date.now(), item: result.item.name, cat: result.item.cat,
+      conf: result.conf, source: result.source, overridden: result.overridden,
+      model: result.model || result.source,
+      ms: result.ms || 0, tops: result.tops || [], chain: result.chain || null,
+      fixed: 0, truthCat: null, simulated: !!result.simulated
+    };
+    records.unshift(rec);
+    result.record = rec;          // 供人工纠错时回写「被改判」信号
+    if (records.length > 500) records.pop();
+    save(KEY_RECORDS, records);
+    renderStats();
+    renderEval();
+    return true;
+  }
+
+  async function runImage(source, drawFn) {
+    if (mode !== 'live' || !cocoModel) {
+      showNotice('实时识别需要模型就绪，请先使用「手动查询」或「演示样例」。');
+      return;
+    }
+    const id = beginJob();
+    if (id === null) return;
+    try {
+      const t0 = performance.now();
+      const predictions = await withTimeout(cocoModel.detect(source), 8000, '图像推理');
+      const cocoMs = Math.round(performance.now() - t0);
+      if (id !== machine.requestId) return;
+      const boxes = [];
+      let best = null;
+      for (const p of predictions) {
+        const item = D.fromCoco(p.class);
+        boxes.push({ box: p.bbox, score: p.score, label: p.class, mapped: !!item });
+        if (item && (!best || p.score > best.score)) best = { item: item, score: p.score, raw: p.class, source: 'coco-ssd' };
+      }
+      drawFn(boxes);
+      let compare = null;
+      if (el.compareMode.checked) compare = await runCompare(source, id);
+      if (id !== machine.requestId) return;
+
+      /* COCO-SSD 只覆盖 80 类常见物体。找不到垃圾映射时，自动用 MobileNet
+         做一次补充分类；仍识别不出就明确告知，而不是让用户以为页面卡住。 */
+      if (!best) {
+        el.stageCaption.textContent = 'COCO-SSD 未找到可分类物品，正在尝试补充识别…';
+        if (!compare) compare = await runCompare(source, id);
+        if (id !== machine.requestId) return;
+        if (compare) {
+          const hit = compare.rows.find(function (row) {
+            return row.item && row.prob >= 0.15;
+          });
+          if (hit) best = { item: hit.item, score: hit.prob, raw: hit.label, source: 'mobilenet' };
+        }
+      }
+
+      if (!best) {
+        const hint = compare && compare.rows.length
+          ? ' 模型认为最接近的是：' + compare.rows.slice(0, 2).map(function (row) { return row.label; }).join('、') + '。'
+          : '';
+        showNotice('没有识别出可分类的物品。' + hint + '可以换一张主体更清晰、背景更简单的照片，或用「手动查询」。');
+        machine.send('TIMEOUT');
+        return;
+      }
+      /* 评测埋点：把模型原始输出、耗时与映射链路一并留在本机记录里，
+         评测区所有指标都由这些真实字段推导，不写入任何预设准确率。 */
+      const tops = predictions.slice(0, 5).map(function (p) {
+        return { label: p.class, score: p.score, mapped: !!D.fromCoco(p.class) };
+      });
+      const chain = {
+        raw: best.raw, item: best.item.name, cat: best.item.cat, via: best.source
+      };
+      const totalMs = cocoMs + (compare ? compare.ms : 0);
+      const result = buildResult(best.item, best.score, best.source, {
+        compare: compare, raw: best.raw, model: best.source, ms: totalMs,
+        tops: tops, chain: chain
+      });
+      el.stageCaption.textContent = '识别完成：' + result.item.name + '（' + pct(result.conf) + '）';
+      finishJob(id, result);
+    } catch (e) {
+      if (id === machine.requestId) machine.send('TIMEOUT');
+      showNotice('识别过程出错：' + e.message);
+    }
+  }
+
+  async function runCompare(source, id) {
+    const t0 = performance.now();
+    const net = await ensureMobileNet();
+    if (!net || id !== machine.requestId) return null;
+    try {
+      const preds = await withTimeout(net.classify(source, 3), 8000, 'MobileNet 推理');
+      const mapped = preds.map(function (p) {
+        return { label: p.className, prob: p.probability, item: D.fromMobileNet(p.className) };
+      });
+      return { ms: Math.round(performance.now() - t0), rows: mapped };
+    } catch (e) { return null; }
+  }
+
+  async function runDirect(name, conf, source) {
+    const id = beginJob();
+    if (id === null) return;
+    const item = D.lookup(name);
+    if (!item) {
+      showNotice('知识库里暂时没有「' + name + '」。可以换个名称，或先按四分类原则自行判断。');
+      machine.send('TIMEOUT');
+      return;
+    }
+    await new Promise(function (r) { setTimeout(r, 260); });   // 让「识别中」状态可见
+    if (id !== machine.requestId) return;
+    const result = buildResult(item, conf, source);
+    finishJob(id, result);
+  }
+
+  /* ---------- 画布 ---------- */
+  function drawSource(img) {
+    el.canvas.hidden = false;
+    el.canvas.parentElement.classList.add('captured');
+    const maxW = Math.max(320, Math.min(el.canvas.parentElement.clientWidth || 600, 760));
+    const scale = Math.min(1, maxW / img.naturalWidth);
+    const w = Math.round(img.naturalWidth * scale);
+    const h = Math.round(img.naturalHeight * scale);
+    el.canvas.width = w; el.canvas.height = h;
+    ctx.drawImage(img, 0, 0, w, h);
+    el.stageEmpty.hidden = true;
+    el.video.hidden = true;
+    return scale;
+  }
+
+  function drawBoxes(boxes, scale) {
+    const k = scale || 1;
+    ctx.lineWidth = 2;
+    ctx.font = '12px sans-serif';
+    boxes.forEach(function (b) {
+      const x = b.box[0] * k, y = b.box[1] * k, w = (b.box[2] - b.box[0]) * k, h = (b.box[3] - b.box[1]) * k;
+      ctx.strokeStyle = b.mapped ? '#15803d' : '#94a3b8';
+      ctx.strokeRect(x, y, w, h);
+      const label = (b.mapped ? '已匹配 ' : '未收录 ') + b.label;
+      const tw = ctx.measureText(label).width + 10;
+      ctx.fillStyle = b.mapped ? 'rgba(21,128,61,.9)' : 'rgba(100,116,139,.9)';
+      ctx.fillRect(x, Math.max(0, y - 18), tw, 18);
+      ctx.fillStyle = '#fff';
+      ctx.fillText(label, x + 5, Math.max(12, y - 5));
+    });
+  }
+
+  function loadFile(file) {
+    if (!file || !file.type.startsWith('image/')) return;
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = function () {
+      const scale = safeDraw(function () { return drawSource(img); });
+      el.stageCaption.textContent = '图片已读取，正在本机识别…';
+      runImage(img, function (boxes) { safeDraw(function () { drawBoxes(boxes, scale); }); });
+      setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+    };
+    img.onerror = function () { showNotice('图片读取失败，请换一张试试。'); };
+    img.src = url;
+  }
+
+  async function captureFrame() {
+    if (!cameraStream) return;
+    const v = el.video;
+    const w = v.videoWidth, h = v.videoHeight;
+    if (!w || !h) return;
+    const maxW = Math.max(320, Math.min(el.canvas.parentElement.clientWidth || 600, 760));
+    const scale = Math.min(1, maxW / w);
+    el.canvas.hidden = false;
+    el.canvas.parentElement.classList.add('captured');
+    el.canvas.width = Math.round(w * scale);
+    el.canvas.height = Math.round(h * scale);
+    ctx.drawImage(v, 0, 0, el.canvas.width, el.canvas.height);
+    el.stageEmpty.hidden = true;
+    const frame = document.createElement('canvas');
+    frame.width = el.canvas.width; frame.height = el.canvas.height;
+    frame.getContext('2d').drawImage(v, 0, 0, frame.width, frame.height);
+    runImage(frame, drawBoxes);
+  }
+
+  /* ---------- 结果渲染 ---------- */
+  function clearResult() {
+    currentResult = null;
+    el.resultBody.hidden = true;
+    el.resultEmpty.hidden = false;
+  }
+
+  function resetInputArea() {
+    clearResult();
+    el.fileInput.value = '';
+    el.canvas.hidden = true;
+    el.canvas.parentElement.classList.remove('captured');
+    try { ctx.clearRect(0, 0, el.canvas.width, el.canvas.height); } catch (e) { /* 忽略画布复位异常 */ }
+    if (cameraStream) {
+      el.video.hidden = false;
+      el.stageEmpty.hidden = true;
+      el.stageCaption.textContent = '摄像头仍保持开启，可点击「拍照识别」。';
+    } else {
+      el.video.hidden = true;
+      el.stageEmpty.hidden = false;
+      el.stageCaption.textContent = mode === 'live'
+        ? '请选择图片，或开启摄像头后拍照。'
+        : '当前为演示模式：可使用「手动查询」或「演示样例」。';
+    }
+  }
+
+  function restartRecognition() {
+    const s = machine.state;
+    if (s === 'BOOT') {
+      showNotice('页面正在初始化，请稍等片刻再试。');
+      return;
+    }
+    if (s === 'INFERRING') {
+      machine.send('CANCEL');
+      resetInputArea();
+      showNotice('已取消本次识别，可以选择新的图片重新开始。');
+      return;
+    }
+    if (s === 'RESULT' || s === 'LOW' || s === 'CORRECT') machine.send('AGAIN');
+    else if (s === 'ERROR') { machine.send('AGAIN'); machine.send('LOADED'); }
+    resetInputArea();
+    switchTab('image');
+    if (mode === 'live') {
+      el.fileInput.value = '';
+      el.fileInput.click();
+    } else {
+      showNotice('已重置。当前为演示模式，可先「启用实时识别」，或使用「手动查询」「演示样例」。');
+    }
+  }
+
+  function renderResult(r) {
+    if (!r) return;
+    currentResult = r;
+    const cat = D.CATEGORIES[r.item.cat] || D.CATEGORIES.other;
+    const confText = r.source === 'manual' ? '手动查询' : pct(r.conf);
+    let html = '';
+    /* 状态机在 DONE 时可能把结果改判到 LOW，直接读当前状态比读缓存标记可靠 */
+    if (r.low || machine.state === 'LOW') {
+      html += '<div class="low-note">模型置信度低于当前阈值，以下结果仅供参考。建议改用手动查询，或调低阈值后再试。</div>';
+    }
+    if (r.overridden) {
+      html += '<div class="low-note" style="background:#eaf6ee;border-color:#bfe3ca;color:#0f5c2e;">已应用你之前的纠错：该物品按「' + cat.name + '」投放。</div>';
+    }
+    html += '<div class="result-head">' +
+      '<div class="cat-dot" style="background:' + cat.color + '">' + cat.badge + '</div>' +
+      '<div class="result-title"><h3>' + cat.name + '</h3><div class="item-name">识别物品：' + r.item.name +
+      (r.raw ? '（模型原始类别 ' + r.raw + '）' : '') + '</div></div>' +
+      '<div class="conf">置信度 <strong>' + confText + '</strong></div></div>';
+
+    html += '<div class="result-section"><h4>投放要点</h4><p>' + r.item.tip + '</p></div>';
+    html += '<div class="result-section"><h4>常见误区</h4><div class="myth">' + r.item.myth + '</div></div>';
+    html += '<div class="result-section"><h4>' + cat.name + '通用规则</h4><ul class="rule-list">' +
+      cat.rules.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>';
+    html += '<div class="result-section"><h4>环境收益</h4><p>本次正确分类估算减少约 ' +
+      r.item.co2.toFixed(2) + ' kg CO₂e（科普示意值）。</p></div>';
+
+    if (r.compare && r.compare.rows && r.compare.rows.length) {
+      html += '<div class="result-section"><h4>模型对比实验（MobileNet，耗时 ' + r.compare.ms + ' ms）</h4>' +
+        '<table class="compare-table"><thead><tr><th>模型输出</th><th>概率</th><th>是否命中知识库</th></tr></thead><tbody>' +
+        r.compare.rows.map(function (row) {
+          return '<tr><td>' + esc(row.label.split(',')[0]) + '</td><td>' + pct(row.prob) + '</td><td>' +
+            (row.item ? '命中 → ' + row.item.name : '未收录') + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    }
+
+    html += '<div class="result-actions">' +
+      '<button class="btn btn-ghost" id="correctBtn">分类不对？我来纠正</button>' +
+      '<button class="btn btn-ghost" id="viewChainBtn">查看决策链路</button>' +
+      '<button class="btn" id="againBtn">重新识别</button></div>';
+
+    el.resultBody.innerHTML = html;
+    el.resultBody.hidden = false;
+    el.resultEmpty.hidden = true;
+    $('correctBtn').addEventListener('click', openCorrect);
+    $('againBtn').addEventListener('click', restartRecognition);
+    $('viewChainBtn').addEventListener('click', function () {
+      if (el.evalSection.scrollIntoView) el.evalSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      showNotice('已跳到「4 · AI 实验与评测」：可查看模型原始输出、阈值实验与状态机演示。');
+    });
+  }
+
+  /* ---------- 人工纠错闭环 ---------- */
+  function openCorrect() {
+    if (!currentResult) return;
+    if (!machine.send('CORRECT')) return;
+    selectedCat = currentResult.item.cat;
+    el.modalNote.textContent = '当前判断：' + currentResult.item.name + ' → ' + D.CATEGORIES[selectedCat].name;
+    el.catOptions.innerHTML = Object.keys(D.CATEGORIES).map(function (key) {
+      const c = D.CATEGORIES[key];
+      return '<button class="cat-option' + (key === selectedCat ? ' selected' : '') + '" data-cat="' + key + '">' +
+        '<span class="swatch" style="background:' + c.color + '"></span>' + c.name + '</button>';
+    }).join('');
+    Array.prototype.forEach.call(el.catOptions.children, function (btn) {
+      btn.addEventListener('click', function () {
+        selectedCat = btn.dataset.cat;
+        Array.prototype.forEach.call(el.catOptions.children, function (b) {
+          b.classList.toggle('selected', b === btn);
+        });
+      });
+    });
+    el.correctModal.hidden = false;
+  }
+
+  function closeModal() { el.correctModal.hidden = true; }
+
+  /* 统一的弹窗退出入口：× / 取消 / 点遮罩 / Esc 都走这里，保证状态一定回退 */
+  function dismissCorrect() {
+    closeModal();
+    if (machine.state === 'CORRECT') machine.send('AGAIN');
+  }
+
+  function saveCorrect() {
+    if (!currentResult || !selectedCat) return;
+    /* 状态机转移到 IDLE 时会清空 currentResult，先保存需要的字段 */
+    const itemName = currentResult.item.name;
+    const catName = D.CATEGORIES[selectedCat].name;
+    overrides[itemName] = selectedCat;
+    save(KEY_OVERRIDES, overrides);
+    fixes += 1;
+    save(KEY_FIXES, fixes);
+    /* 把「用户改判」回写到本次记录：它是评测中唯一可用的错误信号，
+       因此纠错率只能称为「用户反馈近似真值」，不能叫标注准确率。 */
+    const rec = currentResult.record;
+    if (rec) {
+      rec.fixed = 1;
+      rec.truthCat = selectedCat;
+      save(KEY_RECORDS, records);
+    }
+    closeModal();
+    machine.send('SAVED');
+    showNotice('已记住：' + itemName + ' 今后按「' + catName +
+      '」投放。这就是作品从你的纠错中学习的方式。');
+    renderStats();
+    renderEval();
+  }
+
+  /* ---------- 统计 ---------- */
+  function renderStats() {
+    const total = records.length;
+    el.metricTotal.textContent = String(total);
+    el.metricFix.textContent = String(fixes);
+    const withConf = records.filter(function (r) { return r.source !== 'manual'; });
+    el.metricConf.textContent = withConf.length
+      ? pct(withConf.reduce(function (a, r) { return a + r.conf; }, 0) / withConf.length) : '—';
+    const co2 = records.reduce(function (a, r) {
+      const item = D.ITEMS[r.item];
+      return a + (item ? item.co2 : 0);
+    }, 0);
+    el.metricCo2.textContent = co2.toFixed(2) + ' kg';
+
+    const counts = { recyclable: 0, hazardous: 0, kitchen: 0, other: 0 };
+    records.forEach(function (r) { if (counts[r.cat] !== undefined) counts[r.cat] += 1; });
+    el.catBars.innerHTML = Object.keys(D.CATEGORIES).map(function (key) {
+      const c = D.CATEGORIES[key], n = counts[key];
+      const w = total ? Math.round(n / total * 100) : 0;
+      return '<div class="cat-bar"><div class="bar-head"><span>' + c.name + '</span><span>' + n +
+        ' 次 · ' + w + '%</span></div><div class="bar-track"><div class="bar-fill" style="width:' +
+        w + '%;background:' + c.color + '"></div></div></div>';
+    }).join('');
+
+    const days = [];
+    const now = new Date(); now.setHours(0, 0, 0, 0);
+    for (let i = 6; i >= 0; i--) {
+      const start = new Date(now.getTime() - i * 86400000);
+      const end = new Date(start.getTime() + 86400000);
+      const n = records.filter(function (r) { return r.ts >= start.getTime() && r.ts < end.getTime(); }).length;
+      days.push({ label: (start.getMonth() + 1) + '/' + start.getDate(), n: n });
+    }
+    const max = Math.max.apply(null, days.map(function (d) { return d.n; }).concat([1]));
+    el.weekBars.innerHTML = days.map(function (d) {
+      const h = Math.max(2, Math.round(d.n / max * 56));
+      return '<div class="week-col"><div class="bar" style="height:' + h + 'px" title="' + d.label + '：' + d.n +
+        ' 次"></div><span>' + d.label + '</span></div>';
+    }).join('');
+
+    el.aboutItemCount.textContent = String(D.itemCount);
+    el.aboutCocoCount.textContent = String(D.cocoCount);
+  }
+
+  function exportCSV() {
+    /* 导出字段与评测口径一致，可直接作为实验报告的原始数据表 */
+    const head = '时间,物品,分类,置信度,来源,模型,推理耗时ms,是否应用纠错,是否被用户改判,用户改判为\n';
+    const rows = records.map(function (r) {
+      const cat = D.CATEGORIES[r.cat] ? D.CATEGORIES[r.cat].name : r.cat;
+      return [new Date(r.ts).toLocaleString('zh-CN'), r.item, cat,
+        r.source === 'manual' ? '手动查询' : pct(r.conf), r.source,
+        r.model || r.source, (r.ms ? String(r.ms) : '—'),
+        r.overridden ? '是' : '否', r.fixed ? '是' : '否',
+        (r.truthCat && E.CAT_NAMES[r.truthCat]) ? E.CAT_NAMES[r.truthCat] : '—'].map(esc).join(',');
+    }).join('\n');
+    const blob = new Blob(['\ufeff' + head + rows], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '垃圾分类识别记录.csv';
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+
+  /* ---------- AI 实验与评测（全部指标由本机真实记录实时推导） ---------- */
+  function evalSamples() {
+    if (evalUseDemo) return E.demoSamples();
+    return records.map(function (r) {
+      return {
+        ts: r.ts, item: r.item, cat: r.cat, conf: r.conf, source: r.source,
+        model: r.model || r.source, ms: r.ms || 0, tops: r.tops || [],
+        chain: r.chain || null, fixed: r.fixed || 0, truthCat: r.truthCat || null,
+        simulated: !!r.simulated
+      };
+    });
+  }
+
+  function renderEval() {
+    if (!el.evalSection) return;
+    const samples = evalSamples();
+    const sum = E.summary(samples);
+    const flag = evalUseDemo
+      ? '<span class="demo-flag">当前为 8 条模拟样本，仅演示实验方法，不代表模型真实表现</span>'
+      : '';
+    el.evalSource.innerHTML =
+      '数据来源：本机 localStorage 中的识别记录 <b>' + sum.total + '</b> 条，' +
+      '其中真实模型推理 <b>' + sum.real + '</b> 条、手动 / 演示 <b>' + sum.demo + '</b> 条。' +
+      '所有指标由这些记录实时计算，没有预置准确率。' + flag +
+      '<span class="tiny">口径：只有 COCO-SSD / MobileNet 的真实推理计入实验；「纠错率」以用户手动改判作为错误信号的近似，不是人工标注的准确率。浏览器端没有标注测试集，因此不提供准确率、召回率与混淆矩阵。</span>';
+    renderEvalChain(samples);
+    renderEvalCurve(samples);
+    renderEvalCompare(samples);
+    renderEvalFlow(samples);
+    renderEvalMachine();
+  }
+
+  function renderEvalChain(samples) {
+    const withTops = samples.filter(function (s) { return s.tops && s.tops.length; });
+    const hit = withTops[0];
+    if (!hit) {
+      el.evalChain.innerHTML = '<div class="eval-empty">还没有真实推理的原始输出。' +
+        '点「2 · 识别设置 → 启用实时识别」后上传一张图片，这里会显示模型的 Top-5 预测，以及「物体 → 垃圾条目 → 四分类」的映射链路。</div>';
+      return;
+    }
+    const max = Math.max.apply(null, hit.tops.map(function (t) { return t.score || 0; }).concat([0.01]));
+    const sim = !!hit.simulated;
+    let html = '<div class="chain-cap">' +
+      (sim ? '演示样例的模拟输出（仅展示链路结构）' : '最后一次真实识别') +
+      '：' + esc(hit.item) + ' · 模型 ' + esc(hit.model || hit.source) +
+      (hit.ms ? ' · 耗时 ' + hit.ms + ' ms' : '') +
+      (sim ? ' <span class="demo-flag">模拟数据</span>' : '') +
+      '</div><div class="top-list">';
+    html += hit.tops.map(function (t) {
+      const w = Math.max(2, Math.round((t.score || 0) / max * 100));
+      const label = String(t.label || '').split(',')[0];
+      return '<div class="top-row"><span class="top-label">' + esc(label) + '</span>' +
+        '<div class="top-track"><div class="top-bar' + (t.mapped ? ' mapped' : '') +
+        '" style="width:' + w + '%"></div></div>' +
+        '<span class="top-score">' + pct(t.score || 0) + '</span>' +
+        '<span class="top-tag">' + (t.mapped ? '已映射' : '未收录') + '</span></div>';
+    }).join('') + '</div>';
+    if (hit.chain) {
+      const c = hit.chain;
+      html += '<div class="chain-flow">' +
+        '<div class="chain-step"><span>① 模型输出</span><strong>' + esc(c.raw || '—') + '</strong></div>' +
+        '<div class="chain-arrow">→</div>' +
+        '<div class="chain-step"><span>② 知识库映射</span><strong>' + esc(c.item || '—') + '</strong></div>' +
+        '<div class="chain-arrow">→</div>' +
+        '<div class="chain-step"><span>③ 投放分类</span><strong>' + (E.CAT_NAMES[c.cat] || '—') + '</strong></div>' +
+        '</div><p class="tiny">' + (sim
+          ? '以上是明确标注的演示数据，只用于展示「物体 → 条目 → 分类」的链路结构；真实识别时会自动换成模型的实际 Top-5 输出。注意其中标注「非 COCO 80 类」的物品，正是 COCO-SSD 无法识别的常见垃圾'
+          : '模型只负责认出物体类别，垃圾分类由知识库规则完成 —— 这正是「物体检测 ≠ 垃圾分类」的分工' +
+            (c.via === 'mobilenet' ? '；本次由 MobileNet 补充识别' : '')) + '。</p>';
+    }
+    el.evalChain.innerHTML = html;
+  }
+
+  function renderEvalMetrics(m) {
+    const cells = [
+      ['样本总数', m.n + ' 条'], ['接受', m.accepted + ' 条'], ['拒绝', m.rejected + ' 条'],
+      ['接受率', pct(m.acceptRate)], ['纠错率', pct(m.fixRate)],
+      ['接受样本平均置信度', pct(m.avgConf)]
+    ];
+    el.evalMetrics.innerHTML = cells.map(function (c) {
+      return '<div class="eval-kpi"><span>' + c[0] + '</span><strong>' + c[1] + '</strong></div>';
+    }).join('');
+  }
+
+  function renderEvalCurve(samples) {
+    const curT = parseFloat(el.evalThreshold.value) || 0.60;
+    const pts = E.thresholdSweep(samples);
+    if (!E.realSamples(samples).length) {
+      el.evalCurve.innerHTML = '<div class="eval-empty">真实推理样本为 0，曲线暂不可用。' +
+        '可点上方「载入模拟样本预览方法」先看实验怎么跑，或启用实时识别后上传几张图片。</div>';
+      renderEvalMetrics(E.atThreshold(samples, curT));
+      return;
+    }
+    const W = 560, H = 170, padL = 34, padR = 12, padT = 12, padB = 26;
+    const x = function (i) { return padL + i * (W - padL - padR) / (pts.length - 1); };
+    const y = function (v) { return padT + (1 - v) * (H - padT - padB); };
+    const line = function (key) {
+      return pts.map(function (p, i) { return x(i).toFixed(1) + ',' + y(p[key]).toFixed(1); }).join(' ');
+    };
+    let grid = '';
+    [0, 0.5, 1].forEach(function (v) {
+      grid += '<line x1="' + padL + '" y1="' + y(v) + '" x2="' + (W - padR) + '" y2="' + y(v) +
+        '" stroke="#e3eee3" stroke-width="1"/>' +
+        '<text x="' + (padL - 7) + '" y="' + (y(v) + 4) +
+        '" text-anchor="end" font-size="10" fill="#8aa394">' + Math.round(v * 100) + '%</text>';
+    });
+    let ticks = '';
+    [0, 6, 12, 18].forEach(function (i) {
+      ticks += '<text x="' + x(i) + '" y="' + (H - 6) +
+        '" text-anchor="middle" font-size="10" fill="#8aa394">' + pts[i].t.toFixed(2) + '</text>';
+    });
+    const ci = Math.max(0, Math.min(pts.length - 1, Math.round((curT - 0.05) / 0.05)));
+    el.evalCurve.innerHTML =
+      '<svg class="eval-curve" viewBox="0 0 ' + W + ' ' + H +
+      '" role="img" aria-label="置信度阈值与接受率、纠错率曲线">' + grid + ticks +
+      '<polyline points="' + line('fixRate') + '" fill="none" stroke="#e0a23a" stroke-width="2" stroke-linejoin="round"/>' +
+      '<polyline points="' + line('acceptRate') + '" fill="none" stroke="#2e9e63" stroke-width="2.5" stroke-linejoin="round"/>' +
+      '<line x1="' + x(ci) + '" y1="' + padT + '" x2="' + x(ci) + '" y2="' + (H - padB) +
+      '" stroke="#17643a" stroke-width="1" stroke-dasharray="4 3"/></svg>' +
+      '<div class="curve-legend"><span><i class="lg-a"></i>接受率</span>' +
+      '<span><i class="lg-b"></i>纠错率（被接受样本中被用户改判的比例）</span>' +
+      '<span>虚线 = 当前实验阈值 ' + curT.toFixed(2) + '</span></div>';
+    renderEvalMetrics(E.atThreshold(samples, curT));
+  }
+
+  function renderEvalCompare(samples) {
+    const rows = E.modelCompare(samples);
+    if (!rows.length) {
+      el.evalCompare.innerHTML = '<div class="eval-empty">还没有真实模型推理记录。' +
+        '勾选「同时用 MobileNet 做一次对比」后识别，即可累积两组数据。</div>';
+      return;
+    }
+    el.evalCompare.innerHTML =
+      '<table class="eval-table"><thead><tr><th>模型</th><th>样本</th><th>平均置信度</th>' +
+      '<th>平均耗时</th><th>纠错率</th></tr></thead><tbody>' +
+      rows.map(function (r) {
+        return '<tr><td>' + esc(r.model) + '</td><td>' + r.n + '</td><td>' + pct(r.avgConf) +
+          '</td><td>' + (r.avgMs ? r.avgMs + ' ms' : '—') + '</td><td>' + pct(r.fixRate) + '</td></tr>';
+      }).join('') + '</tbody></table>' +
+      '<p class="tiny">耗时为单次推理时长（含补充识别），不含首次模型加载。MobileNet 仅在勾选对比或 COCO-SSD 未命中时调用，两组样本量可能不同。</p>';
+  }
+
+  function renderEvalFlow(samples) {
+    const f = E.correctionFlow(samples);
+    if (!f.total) {
+      el.evalFlow.innerHTML = '<div class="eval-empty">还没有用户纠错记录。' +
+        '在结果页点「分类不对？我来纠正」并改判后，这里会统计模型把哪一类误判成了哪一类。</div>';
+      return;
+    }
+    const head = '<tr><th>模型判断 ↓ / 用户改判 →</th>' + f.cats.map(function (c) {
+      return '<th>' + f.names[c] + '</th>';
+    }).join('') + '</tr>';
+    const body = f.cats.map(function (a) {
+      return '<tr><th>' + f.names[a] + '</th>' + f.cats.map(function (b) {
+        const v = f.matrix[a][b];
+        return '<td class="flow-cell' + (v ? ' hot' : '') + '">' + (v || '—') + '</td>';
+      }).join('') + '</tr>';
+    }).join('');
+    el.evalFlow.innerHTML = '<table class="eval-table flow-table"><thead>' + head +
+      '</thead><tbody>' + body + '</tbody></table>' +
+      '<p class="tiny">共 ' + f.total +
+      ' 次纠错。这是「用户反馈近似真值」，用于观察模型容易混淆的分类方向，不等同于标注测试集的混淆矩阵。</p>';
+  }
+
+  function renderEvalMachine() {
+    if (!demoMachine) {
+      demoMachine = M.create({ threshold: 0.6 });
+      demoMachine.send('LOADED');
+    }
+    const state = demoMachine.state;
+    const events = ['SUBMIT', 'DONE', 'TIMEOUT', 'CANCEL', 'CORRECT', 'SAVED', 'AGAIN', 'FAILED', 'LOADED'];
+    let html = '<div class="machine-board"><div class="machine-states">';
+    Object.keys(M.STATES).forEach(function (k) {
+      html += '<span class="machine-state' + (k === state ? ' on' : '') + '">' +
+        M.STATES[k].label + '<em>' + k + '</em></span>';
+    });
+    html += '</div><div class="machine-now">当前状态：<strong>' + M.STATES[state].label +
+      '</strong>（' + state + '）</div><div class="machine-events">';
+    events.forEach(function (ev) {
+      const ok = demoMachine.can(ev);
+      html += '<button class="machine-ev' + (ok ? '' : ' blocked') + '" data-ev="' + ev + '">' +
+        ev + (ok ? '' : ' ×') + '</button>';
+    });
+    html += '</div><p class="tiny">浅色按钮表示当前状态下该事件非法。故意点它一下：状态机会拒绝并在下方日志记一条「已忽略」，这正是非法转移不会打乱界面的原因。</p>';
+    const log = demoMachine.history.slice(0, 5).map(function (h) {
+      return h.ok
+        ? '<div class="ok">· ' + h.from + ' --' + h.ev + '--&gt; ' + h.to + '</div>'
+        : '<div class="bad">× ' + h.from + ' + ' + h.ev + ' → 已忽略</div>';
+    }).join('');
+    html += '<div class="machine-log">' + (log ||
+      '<div>点上方事件按钮试试；灰色删除线按钮表示当前状态下该事件非法，会被状态机拒绝。</div>') +
+      '</div><button class="btn btn-small" id="machineResetBtn">重置演示状态机</button></div>';
+    el.evalMachine.innerHTML = html;
+
+    Array.prototype.forEach.call(el.evalMachine.querySelectorAll('.machine-ev'), function (b) {
+      b.addEventListener('click', function () {
+        demoMachine.send(b.dataset.ev);
+        renderEvalMachine();
+      });
+    });
+    $('machineResetBtn').addEventListener('click', function () {
+      demoMachine = M.create({ threshold: 0.6 });
+      demoMachine.send('LOADED');
+      renderEvalMachine();
+    });
+  }
+
+  /* ---------- 输入事件 ---------- */
+  function switchTab(name) {
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
+      b.classList.toggle('active', b.dataset.tab === name);
+    });
+    ['image', 'manual', 'demo'].forEach(function (n) {
+      $('panel-' + n).hidden = n !== name;
+    });
+  }
+
+  function bindEvents() {
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
+      b.addEventListener('click', function () { switchTab(b.dataset.tab); });
+    });
+
+    el.fileInput.addEventListener('change', function (e) { loadFile(e.target.files[0]); });
+    ['dragenter', 'dragover'].forEach(function (evt) {
+      el.dropzone.addEventListener(evt, function (e) { e.preventDefault(); el.dropzone.classList.add('over'); });
+    });
+    ['dragleave', 'drop'].forEach(function (evt) {
+      el.dropzone.addEventListener(evt, function (e) { e.preventDefault(); el.dropzone.classList.remove('over'); });
+    });
+    el.dropzone.addEventListener('drop', function (e) { loadFile(e.dataTransfer.files[0]); });
+    document.addEventListener('paste', function (e) {
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type.startsWith('image/')) { loadFile(items[i].getAsFile()); break; }
+      }
+    });
+
+    el.cameraBtn.addEventListener('click', async function () {
+      /* 门槛 1：未启用实时识别时不静默失败，直接说明怎么解锁 */
+      if (mode !== 'live') {
+        showNotice('摄像头暂不可用：请先在「2 · 识别设置」点「启用实时识别」。另外摄像头要求 HTTPS 或 localhost —— 若是双击 file:// 打开的，请改用 python -m http.server 8000 并访问 http://localhost:8000，或部署到 GitHub Pages。当前可先用「手动查询」「演示样例」完整体验。');
+        return;
+      }
+      /* 门槛 2：非安全上下文下 mediaDevices 不存在 */
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showNotice('当前页面环境不允许调用摄像头：浏览器要求 HTTPS 或 localhost。请用 python -m http.server 8000 后访问 http://localhost:8000，或部署到 GitHub Pages（HTTPS）；也可改用「选择图片」上传照片。');
+        return;
+      }
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(function (t) { t.stop(); });
+        cameraStream = null; el.video.hidden = true;
+        el.cameraBtn.textContent = '开启摄像头'; el.captureBtn.disabled = true;
+        return;
+      }
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        el.video.srcObject = cameraStream; el.video.hidden = false; el.stageEmpty.hidden = true;
+        el.canvas.parentElement.classList.remove('captured');
+        el.cameraBtn.textContent = '关闭摄像头'; el.captureBtn.disabled = false;
+      } catch (e) {
+        const why = e && e.name === 'NotAllowedError' ? '浏览器或系统拒绝了摄像头权限，请点地址栏的权限图标允许使用'
+          : e && e.name === 'NotFoundError' ? '没有检测到摄像头设备'
+          : e && e.name === 'NotReadableError' ? '摄像头被其它程序占用，关闭后重试'
+          : (e && e.message) || '未知原因';
+        showNotice('无法访问摄像头：' + why + '。可改用「选择图片」上传，或用「手动查询」「演示样例」完成体验。');
+      }
+    });
+    el.captureBtn.addEventListener('click', captureFrame);
+
+    el.manualBtn.addEventListener('click', function () {
+      const v = el.manualInput.value.trim();
+      if (!v) { showNotice('请先输入一个物品名称。'); return; }
+      runDirect(v, 1.0, 'manual');
+    });
+    el.manualInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') el.manualBtn.click();
+    });
+
+    el.threshold.addEventListener('input', function () {
+      const v = parseFloat(el.threshold.value);
+      el.thresholdValue.textContent = v.toFixed(2);
+      machine.setThreshold(v);
+    });
+
+    el.resetBtn.addEventListener('click', restartRecognition);
+    el.enableModelBtn.addEventListener('click', enableModel);
+    el.cancelLoadBtn.addEventListener('click', cancelLoad);
+    el.fileLabel.addEventListener('click', function () {
+      if (machine.state === 'BOOT' || machine.state === 'INFERRING') return;
+      if (mode !== 'live') {
+        showNotice('图片识别需要先点「启用实时识别」。当前可直接用「手动查询」或「演示样例」完整体验，页面不会卡住。');
+        return;
+      }
+      /* 用按钮主动触发文件框，避免 label + hidden input 在部分浏览器中不响应 */
+      el.fileInput.value = '';
+      el.fileInput.click();
+    });
+    el.exportBtn.addEventListener('click', exportCSV);
+    el.cancelCorrect.addEventListener('click', dismissCorrect);
+    el.closeCorrect.addEventListener('click', dismissCorrect);
+    el.saveCorrect.addEventListener('click', saveCorrect);
+    el.correctModal.addEventListener('click', function (e) {
+      if (e.target === el.correctModal) dismissCorrect();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !el.correctModal.hidden) dismissCorrect();
+    });
+
+    /* 评测面板：实验阈值只重算曲线，不改动「2 · 识别设置」的实际阈值 */
+    el.evalThreshold.addEventListener('input', function () {
+      const v = parseFloat(el.evalThreshold.value);
+      el.evalThresholdValue.textContent = v.toFixed(2);
+      renderEvalCurve(evalSamples());
+    });
+    el.evalDemoBtn.addEventListener('click', function () {
+      evalUseDemo = true;
+      el.evalDemoBtn.hidden = true;
+      el.evalRealBtn.hidden = false;
+      renderEval();
+    });
+    el.evalRealBtn.addEventListener('click', function () {
+      evalUseDemo = false;
+      el.evalRealBtn.hidden = true;
+      el.evalDemoBtn.hidden = false;
+      renderEval();
+    });
+    el.evalRefreshBtn.addEventListener('click', renderEval);
+  }
+
+  function renderQuickTags() {
+    const picks = ['塑料瓶', '香蕉皮', '废电池', '用过的纸巾', '快递纸箱', '陶瓷碗', '过期药品', '旧衣物'];
+    el.quickTags.innerHTML = picks.map(function (p) { return '<button data-name="' + p + '">' + p + '</button>'; }).join('');
+    Array.prototype.forEach.call(el.quickTags.children, function (b) {
+      b.addEventListener('click', function () {
+        el.manualInput.value = b.dataset.name;
+        el.manualBtn.click();
+      });
+    });
+  }
+
+  function renderDemoGrid() {
+    /* 特意混入几个「不在 COCO 80 类里」的垃圾，用来在决策链路中说明
+       为什么电池、纸巾、陶瓷等物品识别不出来。这些是明确标注的模拟输出。 */
+    const DEMO_RAW = {
+      '塑料饮料瓶': 'bottle', '香蕉皮': 'banana',
+      '废电池': 'battery (非 COCO 80 类)', '用过的纸巾': 'tissue (非 COCO 80 类)',
+      '快递纸箱': 'cardboard (非 COCO 80 类)', '陶瓷碎片': 'ceramic (非 COCO 80 类)',
+      '剩饭剩菜': 'pizza', '废旧小家电': 'laptop'
+    };
+    const samples = [
+      { name: '塑料饮料瓶', conf: 0.94 }, { name: '香蕉皮', conf: 0.91 },
+      { name: '废电池', conf: 0.88 }, { name: '用过的纸巾', conf: 0.86 },
+      { name: '快递纸箱', conf: 0.95 }, { name: '陶瓷碎片', conf: 0.83 },
+      { name: '剩饭剩菜', conf: 0.90 }, { name: '废旧小家电', conf: 0.89 }
+    ];
+    el.demoGrid.innerHTML = samples.map(function (s) {
+      const item = D.lookup(s.name);
+      const cat = item ? D.CATEGORIES[item.cat] : D.CATEGORIES.other;
+      return '<button class="demo-item" data-name="' + s.name + '" data-conf="' + s.conf + '">' +
+        '<div class="swatch" style="background:' + cat.color + '"></div>' +
+        '<strong>' + s.name + '</strong><span>' + cat.name + ' · 模拟置信度 ' + pct(s.conf) + '</span></button>';
+    }).join('');
+    Array.prototype.forEach.call(el.demoGrid.children, function (b) {
+      b.addEventListener('click', function () {
+        switchTab('image');
+        const item = D.lookup(b.dataset.name);
+        if (!item) return;
+        const id = beginJob();
+        if (id === null) return;
+        /* 绘图失败（例如预览环境禁用 canvas）绝不能阻断状态机的完成转移，
+           否则会永久停在「识别中」，看起来就是页面卡死 */
+        safeDraw(function () { drawDemoPlaceholder(item); });
+        setTimeout(function () {
+          if (id !== machine.requestId) return;
+          const conf = parseFloat(b.dataset.conf);
+          const raw = DEMO_RAW[b.dataset.name] || 'demo-object';
+          /* 明确标注的模拟输出：让「决策链路」在演示模式下也能展示结构，
+             source=demo 不会被计入真实实验统计。 */
+          const result = buildResult(item, conf, 'demo', {
+            model: 'demo', ms: 0, simulated: true,
+            tops: [
+              { label: raw, score: conf, mapped: true },
+              { label: 'other candidate', score: Math.max(0.02, conf - 0.42), mapped: false }
+            ],
+            chain: { raw: raw, item: item.name, cat: item.cat, via: 'demo' }
+          });
+          finishJob(id, result);
+        }, 300);
+      });
+    });
+  }
+
+  /* 演示模式也给出可视化画面，便于报告截图 */
+  function drawDemoPlaceholder(item) {
+    const cat = D.CATEGORIES[item.cat];
+    const w = 520, h = 300;
+    el.canvas.hidden = false;
+    el.canvas.parentElement.classList.add('captured');
+    el.canvas.width = w; el.canvas.height = h;
+    ctx.fillStyle = '#f3f8f4'; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#d7e5db'; ctx.lineWidth = 1;
+    for (let x = 0; x < w; x += 26) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for (let y = 0; y < h; y += 26) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = cat.color; ctx.lineWidth = 3;
+    ctx.fillRect(150, 70, 220, 160); ctx.strokeRect(150, 70, 220, 160);
+    ctx.fillStyle = cat.color; ctx.fillRect(210, 100, 100, 100);
+    ctx.fillStyle = '#17241f'; ctx.font = '600 20px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(item.name, 260, 62);
+    ctx.fillStyle = '#64746e'; ctx.font = '13px sans-serif';
+    ctx.fillText('演示数据 · 非真实识别结果', 260, 268);
+    ctx.textAlign = 'left';
+    el.stageEmpty.hidden = true; el.video.hidden = true;
+    el.stageCaption.textContent = '演示模式示意图，用于展示完整流程与结果排版。';
+    return 1;
+  }
+
+  /* ---------- 启动 ---------- */
+  function init() {
+    bindEvents();
+    renderQuickTags();
+    renderDemoGrid();
+    renderStats();
+    renderLog();
+    renderEval();
+    el.thresholdValue.textContent = parseFloat(el.threshold.value).toFixed(2);
+    el.evalThresholdValue.textContent = parseFloat(el.evalThreshold.value).toFixed(2);
+    showNotice('');
+    /* 首屏直接进入演示模式：零网络请求，页面立刻可交互 */
+    setReady('demo', '默认演示模式，不发网络请求；需要实时识别请点「启用实时识别」');
+    /* 横幅消失 = 脚本确实跑完了；若一直显示，说明是预览环境没执行脚本 */
+    if (el.bootBanner) el.bootBanner.hidden = true;
+  }
+
+  /* ---------- 容错：任何异常都不允许把界面锁死 ---------- */
+  function safeDraw(fn) {
+    try { return fn(); } catch (e) { return null; }
+  }
+
+  function safeRecover(msg) {
+    try {
+      if (el.bootBanner) {
+        el.bootBanner.hidden = false;
+        el.bootBanner.classList.add('error');
+        el.bootBanner.textContent = '页面脚本出现异常，已自动复位：' + msg +
+          '。若持续出现，请用系统浏览器双击打开 index.html。';
+      }
+      if (machine.state === 'INFERRING') machine.send('CANCEL');
+      else if (machine.state === 'BOOT') machine.send('LOADED');
+      el.resetBtn.disabled = false;
+      el.manualBtn.disabled = false;
+      el.fileInput.disabled = false;
+    } catch (e) { /* 兜底本身不再抛错 */ }
+  }
+
+  window.addEventListener('error', function (e) {
+    safeRecover((e && e.message) || '未知错误');
+  });
+
+  let booted = false;
+  function boot() {
+    if (booted) return;
+    if (!document.getElementById('demoGrid')) return;   // DOM 尚未就绪
+    booted = true;
+    try { init(); } catch (e) { safeRecover(e.message || String(e)); }
+  }
+
+  /* 三重启动兜底：DOMContentLoaded 正常触发 / 事件已错过 / 预览环境不触发 */
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  setTimeout(boot, 0);
+  setTimeout(boot, 300);
+  setTimeout(boot, 1500);
+})();
+
+</script>
+</body>
+</html>

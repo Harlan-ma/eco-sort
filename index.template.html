@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>绿投 · 智能垃圾分类助手</title>
+<meta name="description" content="浏览器端智能垃圾分类助手：本地识别、投放指南、纠错学习与分类统计，数据不上传。">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231f8a5a'/%3E%3Cpath d='M16 37C16 23 26 15 48 15c0 22-9 33-23 33-6 0-9-4-9-11Z' fill='%23ffffff'/%3E%3Cpath d='M16 50c6-13 14-20 25-27' fill='none' stroke='%231f8a5a' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+/*INLINE_CSS*/
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <!-- 纯内联 SVG 插画：太阳、层叠山丘与叶片，营造森林光合的自然氛围 -->
+  <svg class="hero-art" viewBox="0 0 640 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="sunG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fff0c2" stop-opacity=".95"/>
+        <stop offset="1" stop-color="#ffd06b" stop-opacity=".55"/>
+      </linearGradient>
+    </defs>
+    <circle cx="470" cy="152" r="40" fill="url(#sunG)"/>
+    <circle cx="470" cy="152" r="56" fill="none" stroke="#ffffff" stroke-opacity=".16" stroke-width="2"/>
+    <circle cx="470" cy="152" r="74" fill="none" stroke="#ffffff" stroke-opacity=".09" stroke-width="2"/>
+    <path d="M0 214 Q130 150 258 202 T512 186 T640 202 L640 300 L0 300 Z" fill="#ffffff" fill-opacity=".06"/>
+    <path d="M0 240 Q150 180 300 228 T640 216 L640 300 L0 300 Z" fill="#ffffff" fill-opacity=".09"/>
+    <path d="M0 266 Q180 222 360 258 T640 246 L640 300 L0 300 Z" fill="#ffffff" fill-opacity=".13"/>
+    <g transform="translate(96 96) rotate(-16)">
+      <path d="M6 158 C6 62 66 8 158 8 C158 102 106 158 6 158 Z" fill="#ffffff" fill-opacity=".15"/>
+      <path d="M6 158 C58 108 108 58 158 8" stroke="#ffffff" stroke-opacity=".38" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M60 104 L44 70 M96 68 L84 36 M120 46 L112 20" stroke="#ffffff" stroke-opacity=".24" stroke-width="2" fill="none" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(300 152) rotate(24) scale(.42)">
+      <path d="M6 158 C6 62 66 8 158 8 C158 102 106 158 6 158 Z" fill="#ffffff" fill-opacity=".18"/>
+    </g>
+    <circle cx="230" cy="150" r="4" fill="#ffffff" fill-opacity=".35"/>
+    <circle cx="360" cy="138" r="3" fill="#ffffff" fill-opacity=".30"/>
+    <circle cx="410" cy="196" r="3.5" fill="#ffffff" fill-opacity=".25"/>
+    <circle cx="170" cy="162" r="2.5" fill="#ffffff" fill-opacity=".30"/>
+  </svg>
+
+  <div class="hero-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32"><path d="M5 27C5 14 13 5 28 5c0 15-8 23-21 23-1 0-2-1-2-1Z" fill="#2e9e63"/><path d="M5 27C11 19 17 13 25 8" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>
+      </span>
+      <div class="brand-text">
+        <span class="brand-kicker">GREEN SORT · 让每一次投放都有意义</span>
+        <h1>绿投 <span class="sep">·</span> 智能垃圾分类助手</h1>
+        <p class="lead">在浏览器里把「这是什么」变成「该怎么投」。图片不上传、无需账号，识别与判断都在本机完成。</p>
+      </div>
+    </div>
+    <div class="hero-side">
+      <span class="hero-chip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 4 13C4 7 9 3 21 3c0 12-4 17-10 17Z"/><path d="M4 21c3-6 7-10 13-14"/></svg>
+        本地运行 · 数据不上传
+      </span>
+      <span id="modeBadge" class="mode-badge">正在准备</span>
+      <span class="mode-note" id="modeNote">演示模式已就绪</span>
+    </div>
+  </div>
+
+  <svg class="hero-wave" viewBox="0 0 1440 58" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 30 Q180 58 360 34 T720 32 T1080 38 T1440 26 L1440 58 L0 58 Z"/>
+  </svg>
+</header>
+
+<div class="wrap">
+
+<div class="boot-banner" id="bootBanner">正在初始化…若这条提示一直不消失，说明当前环境没有执行页面脚本（浏览器版本过旧、禁用了 JavaScript，或预览面板未执行脚本），请改用 <b>Microsoft Edge</b> 或 <b>Chrome</b> 直接双击打开 <code>index.html</code>（自包含单文件，无需联网与服务器）。</div>
+<div class="notice" id="notice" hidden></div>
+
+<div class="eco-strip">
+  <span class="eco-strip-title">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#17643a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 4 13C4 7 9 3 21 3c0 12-4 17-10 17Z"/><path d="M4 21c3-6 7-10 13-14"/></svg>
+    四分类速览
+  </span>
+  <span class="eco-chip" style="--c:#2563eb"><i></i>可回收物 <b>蓝桶</b></span>
+  <span class="eco-chip" style="--c:#dc2626"><i></i>有害垃圾 <b>红桶</b></span>
+  <span class="eco-chip" style="--c:#16a34a"><i></i>厨余垃圾 <b>绿桶</b></span>
+  <span class="eco-chip" style="--c:#64748b"><i></i>其他垃圾 <b>灰桶</b></span>
+  <a class="eco-link" href="#cxSection" data-cx-jump="gallery">垃圾图鉴</a>
+  <a class="eco-link" href="#cxSection" data-cx-jump="journey">生命旅程</a>
+  <a class="eco-link" href="#cxSection" data-cx-jump="encyclopedia">分类百科</a>
+  <a class="eco-link" href="#cxSection" data-cx-jump="traps">易错对照</a>
+  <a class="eco-link" href="#cxSection" data-cx-jump="quiz">分类测验</a>
+  <a class="eco-link" href="#cxSection" data-cx-jump="facts">冷知识</a>
+  <a class="eco-link" href="#cxSection" data-cx-jump="scenes">场景速查</a>
+  <a class="eco-link" href="#growthSection">成长报告 ↓</a>
+  <a class="eco-link" href="#evalSection">AI 实验评测 ↓</a>
+</div>
+
+<main class="layout">
+
+  <!-- 左列：输入与结果 -->
+  <section class="col-main">
+
+    <div class="card">
+      <div class="card-head">
+        <h2><span class="step-num">1</span>选择待分类的物品</h2>
+        <span class="hint">三种输入方式，任意一种都能走通完整流程</span>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="image" role="tab">拍照 / 上传</button>
+        <button class="tab" data-tab="manual" role="tab">手动查询</button>
+        <button class="tab" data-tab="demo" role="tab">演示样例</button>
+      </div>
+
+      <div class="tab-panel" id="panel-image">
+        <div class="input-row">
+          <button type="button" class="btn btn-primary" id="fileLabel">选择图片</button>
+          <input type="file" id="fileInput" accept="image/*" hidden>
+          <button class="btn" id="cameraBtn" title="需先启用实时识别；摄像头还要求 HTTPS 或 localhost">开启摄像头</button>
+          <button class="btn" id="captureBtn" disabled>拍照识别</button>
+        </div>
+        <p class="cam-hint" id="camHint">摄像头需先点「2 · 识别设置 → 启用实时识别」，且浏览器要求 HTTPS 或 localhost（用 <code>file://</code> 直接打开时不可用）。</p>
+        <div class="dropzone" id="dropzone">
+          <svg class="dz-icon" viewBox="0 0 24 24" fill="none" stroke="#2e9e63" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          也可以把图片拖到这里，或按 Ctrl+V 粘贴
+        </div>
+        <div class="stage">
+          <video id="video" autoplay playsinline muted hidden></video>
+          <canvas id="canvas" hidden></canvas>
+          <div class="stage-empty" id="stageEmpty">
+            <div class="stage-leaf" aria-hidden="true">
+              <svg viewBox="0 0 32 32"><path d="M5 27C5 14 13 5 28 5c0 15-8 23-21 23-1 0-2-1-2-1Z" fill="#2e9e63" fill-opacity=".22"/><path d="M5 27C11 19 17 13 25 8" stroke="#1b7b47" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>
+            </div>
+            <p>还没有图片</p>
+            <p class="sub">上传一张待丢弃物品的照片，识别框会直接画在图上</p>
+          </div>
+        </div>
+        <p class="stage-caption" id="stageCaption">摄像头与图片均在本机处理，不会上传到任何服务器。</p>
+      </div>
+
+      <div class="tab-panel" id="panel-manual" hidden>
+        <div class="input-row">
+          <input type="text" id="manualInput" class="text-input" placeholder="例如：塑料瓶、香蕉皮、废电池、用过的纸巾" autocomplete="off">
+          <button class="btn btn-primary" id="manualBtn">查询分类</button>
+        </div>
+        <div class="quick-tags" id="quickTags"></div>
+      </div>
+
+      <div class="tab-panel" id="panel-demo" hidden>
+        <p class="panel-note">演示样例不依赖模型，可直接完整体验识别、投放指南、纠错与统计，也方便截图用于报告。</p>
+        <div class="demo-grid" id="demoGrid"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2><span class="step-num">2</span>识别设置</h2>
+        <span class="hint">置信度低于阈值时进入「低置信度」状态</span>
+      </div>
+      <div class="threshold-row">
+        <label for="threshold">置信度阈值</label>
+        <input type="range" id="threshold" min="0.10" max="0.95" step="0.05" value="0.60">
+        <output id="thresholdValue">0.60</output>
+      </div>
+      <div class="model-row">
+        <label class="check"><input type="checkbox" id="compareMode"> 同时用 MobileNet 做一次对比</label>
+        <span class="hint" id="modelInfo">主模型：COCO-SSD（可框出多个目标）</span>
+      </div>
+      <div class="model-control">
+        <div class="model-status" id="modelStatus">当前为演示模式：不发起任何网络请求，手动查询与演示样例可完整使用。</div>
+        <div class="model-actions">
+          <button class="btn btn-small" id="enableModelBtn">启用实时识别</button>
+          <button class="btn btn-small" id="cancelLoadBtn" hidden>停止加载</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card result-card" id="resultCard">
+      <div class="card-head">
+        <h2><span class="step-num">3</span>分类结果</h2>
+        <button class="btn btn-small" id="resetBtn">重新识别</button>
+      </div>
+      <div id="resultEmpty" class="result-empty">完成一次识别后，这里会显示分类、投放要点与常见误区。</div>
+      <div id="resultBody" hidden></div>
+    </div>
+
+  </section>
+
+  <!-- 右列：状态机与统计 -->
+  <aside class="col-side">
+
+    <div class="card">
+      <div class="card-head"><h2>流程状态机</h2><span class="hint">当前状态与最近的转移</span></div>
+      <div class="state-box">
+        <span class="state-label">当前状态</span>
+        <strong id="stateName">待机 / 取景</strong>
+        <p id="stateUi">可以拍照、上传图片或手动查询</p>
+      </div>
+      <div class="log-wrap"><div id="stateLog" class="state-log"></div></div>
+      <p class="tiny">非法事件会被直接忽略，避免模型未就绪或结果迟到造成的界面错乱。</p>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>分类统计</h2><button class="btn btn-small" id="exportBtn">导出 CSV</button></div>
+      <div class="metrics">
+        <div class="metric"><span>累计识别</span><strong id="metricTotal">0</strong></div>
+        <div class="metric"><span>平均置信度</span><strong id="metricConf">—</strong></div>
+        <div class="metric"><span>人工纠错</span><strong id="metricFix">0</strong></div>
+        <div class="metric"><span>估算减排</span><strong id="metricCo2">0 kg</strong></div>
+      </div>
+      <div class="chart-block">
+        <h3>四分类占比</h3>
+        <div id="catBars" class="cat-bars"></div>
+      </div>
+      <div class="chart-block">
+        <h3>近 7 天识别次数</h3>
+        <div id="weekBars" class="week-bars"></div>
+      </div>
+      <p class="tiny">减排量为科普估算示意值，仅用于展示正确分类的环境收益，不作核算依据。</p>
+    </div>
+
+  </aside>
+</main>
+
+<section class="card cx" id="cxSection">
+  <div class="card-head">
+    <h2><span class="cx-badge" aria-hidden="true">
+      <svg viewBox="0 0 32 32"><path d="M5 27C5 14 13 5 28 5c0 15-8 23-21 23-1 0-2-1-2-1Z" fill="#2e9e63" fill-opacity=".22"/><path d="M5 27C11 19 17 13 25 8" stroke="#1b7b47" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>
+    </span>分类知识馆</h2>
+    <span class="hint">能查 · 能读 · 能玩 · 能收集 —— 把「到底该怎么投」讲透</span>
+  </div>
+
+  <div class="cx-stats" id="cxStats"></div>
+
+  <div class="cx-tabs" id="cxTabs" role="tablist">
+    <button class="cx-tab active" data-cx-tab="encyclopedia" role="tab" aria-selected="true">分类百科</button>
+    <button class="cx-tab" data-cx-tab="gallery" role="tab" aria-selected="false">垃圾图鉴</button>
+    <button class="cx-tab" data-cx-tab="journey" role="tab" aria-selected="false">生命旅程</button>
+    <button class="cx-tab" data-cx-tab="traps" role="tab" aria-selected="false">易错对照</button>
+    <button class="cx-tab" data-cx-tab="quiz" role="tab" aria-selected="false">分类小测验</button>
+    <button class="cx-tab" data-cx-tab="facts" role="tab" aria-selected="false">环保冷知识</button>
+    <button class="cx-tab" data-cx-tab="scenes" role="tab" aria-selected="false">场景速查</button>
+  </div>
+
+  <div class="cx-panels">
+    <section class="cx-panel" id="cx-encyclopedia">
+      <div class="cx-tools">
+        <input type="search" id="cxSearch" class="text-input" placeholder="搜索物品，例如：电池、纸巾、奶茶杯、大骨棒…" autocomplete="off">
+        <div class="cx-filters" id="cxFilters"></div>
+      </div>
+      <p class="cx-count" id="cxCount"></p>
+      <div class="cx-grid" id="cxGrid"></div>
+      <p class="tiny">点开任意条目可查看「怎么投 / 为什么 / 容易错」三段说明，同时点亮对应图鉴。分类细则为通用科普整理，各地管理条例可能存在差异，请以当地规定为准。</p>
+    </section>
+    <section class="cx-panel" id="cx-gallery" hidden></section>
+    <section class="cx-panel" id="cx-journey" hidden></section>
+    <section class="cx-panel" id="cx-traps" hidden></section>
+    <section class="cx-panel" id="cx-quiz" hidden></section>
+    <section class="cx-panel" id="cx-facts" hidden></section>
+    <section class="cx-panel" id="cx-scenes" hidden></section>
+  </div>
+</section>
+
+<section class="card growth" id="growthSection">
+  <div class="card-head">
+    <h2><span class="cx-badge" aria-hidden="true">
+      <svg viewBox="0 0 32 32"><path d="M5 27C5 14 13 5 28 5c0 15-8 23-21 23-1 0-2-1-2-1Z" fill="#2e9e63" fill-opacity=".22"/><path d="M5 27C11 19 17 13 25 8" stroke="#1b7b47" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>
+    </span>我的分类成长报告</h2>
+    <span class="hint">只读取本机记录 · 不上传 · 不编造数据</span>
+  </div>
+  <div id="growthBody"></div>
+</section>
+
+<section class="card eval" id="evalSection">
+  <div class="card-head">
+    <h2><span class="step-num">4</span>AI 实验与评测</h2>
+    <span class="hint">把模型的判断过程摊开来看 · 数据全部来自本机记录</span>
+  </div>
+  <div class="eval-source" id="evalSource"></div>
+  <div class="eval-toolbar">
+    <button class="btn btn-small" id="evalDemoBtn">载入模拟样本预览方法</button>
+    <button class="btn btn-small" id="evalRealBtn" hidden>返回真实数据</button>
+    <button class="btn btn-small" id="evalRefreshBtn">刷新数据</button>
+  </div>
+
+  <div class="eval-grid">
+    <div class="eval-block">
+      <h3>① 决策链路：AI 到底看到了什么</h3>
+      <div id="evalChain"></div>
+    </div>
+
+    <div class="eval-block">
+      <h3>② 置信度阈值实验</h3>
+      <div class="eval-threshold-row">
+        <label for="evalThreshold">实验阈值</label>
+        <input type="range" id="evalThreshold" min="0.05" max="0.95" step="0.05" value="0.60">
+        <output id="evalThresholdValue">0.60</output>
+      </div>
+      <div id="evalCurve"></div>
+      <div class="eval-metrics" id="evalMetrics"></div>
+      <p class="tiny">此滑块只做实验，不会改动「2 · 识别设置」里的实际阈值。曲线基于已有样本逐点重算，可观察提高阈值后接受率与纠错率如何变化。</p>
+    </div>
+
+    <div class="eval-block">
+      <h3>③ 双模型对比</h3>
+      <div id="evalCompare"></div>
+    </div>
+
+    <div class="eval-block">
+      <h3>④ 人工纠错流向</h3>
+      <div id="evalFlow"></div>
+    </div>
+
+    <div class="eval-block eval-wide">
+      <h3>⑤ 状态机交互演示（独立实例，不影响上方实际识别流程）</h3>
+      <div id="evalMachine"></div>
+    </div>
+  </div>
+</section>
+
+<section class="card about">
+  <details>
+    <summary>使用说明、部署方式与 AI 协作声明</summary>
+    <div class="about-body">
+      <h3>本地运行</h3>
+      <p>发布版 <code>index.html</code> 是<strong>自包含单文件</strong>：样式与五个脚本已全部内联，不依赖 <code>assets/</code>、<code>js/</code> 目录，也不需要任何本地服务器，直接双击即可完整运行（演示模式零网络请求）。源码按模块保存在 <code>assets/style.css</code> 与 <code>js/</code> 下，改动后执行 <code>python build.py</code> 即可重新生成发布版。</p>
+      <p>若需要使用摄像头或真实模型识别（浏览器要求 HTTPS 或 localhost），在项目目录执行 <code>python -m http.server 8000</code>，访问 <code>http://localhost:8000</code> —— 注意是 <strong>http</strong> 而不是 https。</p>
+      <h3>部署到 GitHub Pages</h3>
+      <p>把整个 <code>eco-sort</code> 目录推送到 GitHub 仓库，在仓库 Settings → Pages 中选择分支与根目录 <code>/(root)</code>，保存后访问 <code>https://用户名.github.io/仓库名/</code>。由于 <code>index.html</code> 已自包含，即使只上传这一个文件也能正常打开；<code>assets/</code>、<code>js/</code>、<code>build.py</code> 与模板作为源码和构建脚本一并提交。</p>
+      <h3>模型与离线说明</h3>
+      <p>页面默认处于演示模式，<strong>不会主动发起任何网络请求</strong>，因此打开即流畅可用。如需真实识别，点击「2 · 识别设置」里的「启用实时识别」才会从 CDN 按需加载 TensorFlow.js 与 COCO-SSD（首次需联网，约 6 MB 权重）；加载过程中随时可点「停止加载」，组件加载、权重下载、图像推理每一步都有超时保护，任一步卡住都会自动回到演示模式，不会把页面锁死。演示模式下手动查询、演示样例、投放知识库、纠错与统计全部照常可用。所有识别在本地浏览器内完成，图片与记录只保存在本机 localStorage，不上传服务器。</p>
+      <h3>数据与分类依据</h3>
+      <p>四分类体系参照 GB/T 19095《生活垃圾分类标志》，投放细则为通用科普整理，各地管理条例可能不同，请以当地规定为准。识别知识库共 <span id="aboutItemCount">—</span> 条生活垃圾条目、<span id="aboutCocoCount">—</span> 条视觉类别映射；「分类知识馆」另收录 64 条可检索的分类知识、16 组易错对照、12 道互动测验、8 条环保数据、5 个场景速查、64 枚可收集垃圾图鉴与 6 段物品生命旅程；「我的分类成长报告」只读本机识别记录生成，不上传任何数据、不编造记录。以上内容全部离线内置，仅用于科普与学习，不参与识别推理。「AI 实验与评测」的所有指标由本机真实识别记录实时计算；浏览器端没有标注测试集，因此不提供准确率、召回率与混淆矩阵，纠错率明确标注为用户反馈的近似真值。演示样例的模拟输出单独标注，不计入实验统计。</p>
+      <h3>AI 协作与本人工作</h3>
+      <p>AI 辅助完成了页面骨架、状态机转移表、图表绘制与部分样式代码；本人完成了分类知识库的整理与校对、物体到四分类的映射规则、状态划分与边界处理、纠错闭环的设计，以及各版本之间的取舍判断。完整交互记录作为附件另行提交。</p>
+    </div>
+  </details>
+</section>
+
+<footer class="footer">
+  <span>绿投 · 智能垃圾分类助手</span>
+  <span>《人工智能基础与应用》课程大作业 · 纯前端作品</span>
+</footer>
+
+</div>
+
+<!-- 人工校正 -->
+<div class="modal-mask" id="correctModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <button class="modal-close" id="closeCorrect" type="button" aria-label="关闭对话框">×</button>
+    <h2 id="modalTitle">这个物品应该投哪一类？</h2>
+    <p class="modal-note" id="modalNote"></p>
+    <div class="cat-options" id="catOptions"></div>
+    <div class="modal-actions">
+      <button class="btn" id="cancelCorrect">取消</button>
+      <button class="btn btn-primary" id="saveCorrect">保存并记住</button>
+    </div>
+    <p class="tiny">保存后，本物品在本机的分类结果会被覆盖，下次识别到同一物体时直接采用你的判断。</p>
+  </div>
+</div>
+
+<script>
+/* 兼容性探针：故意只用 ES5 语法。即使后面的主脚本因浏览器过旧而整体不执行，
+   这段也能跑起来，把「为什么卡住」直接写在页面上，而不是留下一个静止的骨架。 */
+(function () {
+  var supported = true;
+  try {
+    new Function('return (async function () { return Promise.resolve().finally(function () {}); });');
+  } catch (e) { supported = false; }
+  if (!supported) {
+    var b = document.getElementById('bootBanner');
+    if (b) {
+      b.className = 'boot-banner error';
+      b.innerHTML = '当前浏览器版本过旧，不支持本页所需的 JavaScript 语法（async / await、Promise.finally），主脚本无法执行，所以页面看起来卡住。请改用 <b>Microsoft Edge</b> 或 <b>Chrome</b> 打开：右键 <code>index.html</code> → 打开方式 → Edge，或直接把文件拖进 Edge 窗口。';
+    }
+  }
+})();
+</script>
+<script>
+/*INLINE_JS*/
+</script>
+</body>
+</html>
