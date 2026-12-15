@@ -86,6 +86,18 @@ body::before {
 }
 .mode-badge.demo { background: rgba(243, 181, 63, .22); color: #ffe9bd; border-color: rgba(255, 214, 130, .5); }
 .mode-note { font-size: 12px; color: rgba(255, 255, 255, .74); }
+/* 一键跳转 GitHub 仓库（作品说明在仓库 README 里） */
+.repo-btn {
+  display: inline-flex; align-items: center; gap: 7px; margin-top: 2px;
+  font-size: 12.5px; font-weight: 700; text-decoration: none;
+  color: var(--brand-deep); background: rgba(255, 255, 255, .95);
+  border: 1px solid rgba(255, 255, 255, .9); padding: 8px 15px; border-radius: 999px;
+  box-shadow: 0 4px 14px rgba(10, 50, 30, .18);
+  transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.repo-btn svg { width: 15px; height: 15px; }
+.repo-btn:hover { transform: translateY(-1px); background: #fff; box-shadow: 0 7px 18px rgba(10, 50, 30, .26); }
+.repo-btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 
 /* ===================== 布局与卡片 ===================== */
 .wrap { max-width: 1180px; margin: 0 auto; padding: 22px 20px 48px; position: relative; z-index: 1; }
@@ -298,6 +310,8 @@ body::before {
 .footer { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
 .footer span:first-child { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; color: var(--brand-ink); }
 .footer span:first-child::before { content: ""; width: 9px; height: 9px; border-radius: 50% 50% 50% 2px; background: var(--brand-2); transform: rotate(-40deg); }
+.footer .repo-link { color: var(--brand-deep); font-weight: 600; text-decoration: none; border-bottom: 1px dashed currentColor; }
+.footer .repo-link:hover { color: var(--brand-2); }
 
 /* ===================== 弹窗与自检 ===================== */
 /* 关键兜底：作者样式的 display 会覆盖浏览器给 [hidden] 的默认 display:none，
