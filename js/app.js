@@ -217,18 +217,18 @@
       if (typeof window.tf === 'undefined' || typeof window.cocoSsd === 'undefined') {
         throw new Error('组件未就绪');
       }
-      el.modelStatus.textContent = '组件已就绪，正在加载本地模型权重…';
+      el.modelStatus.textContent = '组件已就绪，正在加载本地模型权重（约 18MB，首次可能需要 1 分钟，之后走浏览器缓存）…';
       let m;
       try {
         m = await withTimeout(
           window.cocoSsd.load({ base: 'lite_mobilenet_v2', modelUrl: LOCAL.cocoModel }),
-          30000, '本地模型权重加载');
+          90000, '本地模型权重加载');
       } catch (localError) {
         if (token !== loadToken) return;
         el.modelStatus.textContent = '本地模型不可用，正在尝试远程权重…';
         m = await withTimeout(
           window.cocoSsd.load({ base: 'lite_mobilenet_v2' }),
-          20000, '远程模型权重加载');
+          90000, '远程模型权重加载');
       }
       if (token !== loadToken || !m) return;   // 已被取消，迟到结果直接丢弃
       cocoModel = m;
